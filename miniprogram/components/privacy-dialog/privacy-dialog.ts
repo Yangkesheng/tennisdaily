@@ -1,5 +1,5 @@
 
-const PRIVACY_ACCEPTED_STORAGE_KEY = 'privacy_policy_accepted'
+const PRIVACY_ACCEPTED_STORAGE_KEY = 'privacy_policy_accepted_20261117'
 
 Component({
   properties: {

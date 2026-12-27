@@ -55,7 +55,7 @@ const parseApiResponse = <T>(raw: unknown): ApiResponse<T> | undefined => {
     try {
       return JSON.parse(raw) as ApiResponse<T>
     } catch (error) {
-      console.error('parse api response failed', raw, error)
+      console.error('parse api response failed')
       return undefined
     }
   }
@@ -146,7 +146,6 @@ export const request = <T>(options: RequestOptions): Promise<T> => {
             env: CLOUD_ENV,
             service: CLOUD_SERVICE,
             path: options.url,
-            data: res.data,
           })
           handleApiResponse(parseApiResponse<T>(res.data), resolve, reject)
         },
@@ -155,7 +154,6 @@ export const request = <T>(options: RequestOptions): Promise<T> => {
             env: CLOUD_ENV,
             service: CLOUD_SERVICE,
             path: options.url,
-            err,
           })
           reject(new Error(err.errMsg || '网络连接失败'))
         },
@@ -171,8 +169,8 @@ export const request = <T>(options: RequestOptions): Promise<T> => {
       success: (res) => {
         handleApiResponse(parseApiResponse<T>(res.data), resolve, reject)
       },
-      fail: (err) => {
-        console.error('wx.request failed', err)
+      fail: () => {
+        console.error('wx.request failed')
         reject(new Error('网络连接失败'))
       },
     })

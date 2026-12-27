@@ -1,73 +1,40 @@
-import { RACKET_REVIEW_PENDING, RACKET_REVIEW_APPROVED } from '../../models/racket'
-import type { RacketBrand, RacketLibraryItem, RacketLibraryStatsBrand, RacketSeries, RacketReviewStatus } from '../../models/racket'
+import type { RacketLibraryItem, RacketLibraryStatsBrand, RacketSeries } from '../../models/racket'
 import { getAdminPermissionsFromApi } from '../../services/auth-service'
-import { getRacketLibraryStatsFromApi, listRacketLibraryItemsFromApi, reviewRacketLibraryFromApi } from '../../services/racket-api-service'
+import { getRacketLibraryStatsFromApi, listRacketLibraryItemsFromApi } from '../../services/racket-api-service'
 
 interface RacketLibraryData {
-  brands: RacketBrand[]
-  series: RacketSeries[]
-  activeBrandIndex: number
-  activeSeriesIndex: number
+  brands: RacketLibraryStatsBrand[]
+  activeBrand: RacketLibraryStatsBrand | null
+  activeSeries: RacketSeries | null
   visibleItems: RacketLibraryItem[]
   loadingBrands: boolean
   loadingItems: boolean
-  activeRequestKey: string
-  showBrands: boolean
+  requestId: number
+  showFilters: boolean
   isAdmin: boolean
-  reviewFilter: string
-  saving: boolean
-  savingId: number
-  reviewApproved: number
 }
 
 const encode = (value: string | number) => {
   return encodeURIComponent(`${value}`)
 }
 
-const seriesCache: Record<number, RacketSeries[]> = {}
 const itemCache: Record<string, RacketLibraryItem[]> = {}
 let skipRefreshOnReturn = false
-
-const mapStatsToBrands = (stats: RacketLibraryStatsBrand[]): RacketBrand[] => {
-  return stats.map((brand) => ({
-    id: brand.id,
-    name: brand.name,
-    imageUrl: brand.imageUrl,
-    count: brand.count,
-  }))
-}
-
-const cacheStatsSeries = (stats: RacketLibraryStatsBrand[]) => {
-  stats.forEach((brand) => {
-    seriesCache[brand.id] = brand.series
-  })
-}
-
-const getFirstSeriesId = (brandId: number) => {
-  return seriesCache[brandId]?.[0]?.id || 0
-}
 
 Component({
   data: {
     brands: [],
-    series: [],
-    activeBrandIndex: 0,
-    activeSeriesIndex: -1,
+    activeBrand: null,
+    activeSeries: null,
     visibleItems: [],
     loadingBrands: false,
     loadingItems: false,
-    activeRequestKey: '',
-    showBrands: false,
+    requestId: 0,
+    showFilters: false,
     isAdmin: false,
-    reviewFilter: 'all',
-    saving: false,
-    savingId: 0,
-    reviewApproved: RACKET_REVIEW_APPROVED,
   } as RacketLibraryData,
   lifetimes: {
     attached() {
-      for (const key of Object.keys(itemCache)) delete itemCache[key]
-      for (const key of Object.keys(seriesCache)) delete seriesCache[Number(key)]
       this.loadLibrary()
       this.loadAdminStatus()
     },
@@ -81,38 +48,11 @@ Component({
         return
       }
 
-      this.refreshAfterReturn()
+      // 管理员也可能刚为原本为空的球拍库添加了第一个品牌。
+      this.loadLibrary(true)
     },
   },
   methods: {
-    reviewStatus(): RacketReviewStatus | undefined {
-      return this.data.reviewFilter === 'pending' ? RACKET_REVIEW_PENDING : this.data.reviewFilter === 'approved' ? RACKET_REVIEW_APPROVED : undefined
-    },
-    async selectReviewFilter(event: WechatMiniprogram.TouchEvent) {
-      if (this.data.loadingBrands || this.data.loadingItems || this.data.saving) return
-      const reviewFilter = String(event.currentTarget.dataset.filter)
-      if (!this.data.isAdmin || !['all', 'pending', 'approved'].includes(reviewFilter)) return
-      this.setData({ reviewFilter })
-      for (const key of Object.keys(itemCache)) delete itemCache[key]
-      for (const key of Object.keys(seriesCache)) delete seriesCache[Number(key)]
-      await this.loadLibrary()
-    },
-    async reviewRacket(event: WechatMiniprogram.TouchEvent) {
-      if (this.data.saving || !this.data.isAdmin) return
-      const item = this.data.visibleItems[Number(event.currentTarget.dataset.index)]
-      if (!item) return
-      this.setData({ saving: true, savingId: item.id })
-      try {
-        await reviewRacketLibraryFromApi(item.id, item.isReviewed === RACKET_REVIEW_APPROVED ? RACKET_REVIEW_PENDING : RACKET_REVIEW_APPROVED)
-        for (const key of Object.keys(itemCache)) delete itemCache[key]
-        await this.loadLibrary()
-        wx.showToast({ title: '审核状态已更新', icon: 'success' })
-      } catch (error) {
-        wx.showToast({ title: error instanceof Error ? error.message : '审核失败', icon: 'none' })
-      } finally {
-        this.setData({ saving: false, savingId: 0 })
-      }
-    },
     async loadAdminStatus() {
       try {
         const permissions = await getAdminPermissionsFromApi()
@@ -125,45 +65,8 @@ Component({
         })
       }
     },
-    async refreshAfterReturn() {
-      if (!this.data.brands.length) {
-        return
-      }
-
-      // 管理员新增球拍返回后：刷新品牌下拉，并清空缓存重新拉取当前品牌条目。
-      try {
-        const stats = await getRacketLibraryStatsFromApi(this.reviewStatus())
-        const brands = mapStatsToBrands(stats)
-        cacheStatsSeries(stats)
-        const currentBrandId = this.data.brands[this.data.activeBrandIndex]?.id || 0
-        let activeBrandIndex = 0
-        if (currentBrandId) {
-          const index = brands.findIndex((item) => item.id === currentBrandId)
-          if (index >= 0) {
-            activeBrandIndex = index
-          }
-        }
-        this.setData({
-          brands,
-          activeBrandIndex,
-        })
-      } catch (error) {
-        // 品牌列表刷新失败不阻塞，当前品牌条目仍继续刷新。
-      }
-
-      for (const key of Object.keys(itemCache)) {
-        delete itemCache[key]
-      }
-
-      const brand = this.data.brands[this.data.activeBrandIndex]
-      const series = this.data.series[this.data.activeSeriesIndex]
-      if (brand) {
-        this.loadBrandLibrary(brand.id, series ? series.id : getFirstSeriesId(brand.id))
-      }
-    },
     goAdminEdit() {
-      const brand = this.data.brands[this.data.activeBrandIndex]
-      const series = this.data.series[this.data.activeSeriesIndex]
+      const { activeBrand: brand, activeSeries: series } = this.data
       const params = [
         brand ? `brandId=${brand.id}` : '',
         series ? `seriesId=${series.id}` : '',
@@ -171,11 +74,12 @@ Component({
         .filter(Boolean)
         .join('&')
 
+      this.closeFilters()
       wx.navigateTo({
         url: `/pages/admin-racket-edit/admin-racket-edit${params ? `?${params}` : ''}`,
       })
     },
-    async loadLibrary() {
+    async loadLibrary(refresh = false) {
       if (this.data.loadingBrands) {
         return
       }
@@ -185,133 +89,94 @@ Component({
       })
 
       try {
-        const stats = await getRacketLibraryStatsFromApi(this.reviewStatus())
-        const brands = mapStatsToBrands(stats)
-        cacheStatsSeries(stats)
-
-        this.setData({
-          brands,
-          activeBrandIndex: 0,
-          series: [],
-          visibleItems: [],
-          activeRequestKey: '',
-          activeSeriesIndex: getFirstSeriesId(brands[0]?.id || 0) ? 0 : -1,
-        })
-
-        if (brands[0]) {
-          this.loadBrandLibrary(brands[0].id, getFirstSeriesId(brands[0].id))
-        }
+        const brands = (await getRacketLibraryStatsFromApi()).filter((item) => item.id > 0)
+        // 刷新时按 ID 保留当前品牌和系列选择。原品牌已下架时，回到首品牌的首系列。
+        const { activeBrand, activeSeries } = this.data
+        const retainedBrand = refresh && activeBrand ? brands.find((item) => item.id === activeBrand.id) : undefined
+        const brand = retainedBrand || brands[0]
+        const series = retainedBrand
+          ? retainedBrand.series.find((item) => item.id === activeSeries?.id)
+          : brand?.series[0]
+        this.setData({ brands, activeBrand: brand || null, activeSeries: series || null })
       } catch (error) {
-        wx.showToast({
-          title: error instanceof Error ? error.message : '球拍品牌加载失败',
-          icon: 'none',
-        })
+        if (!refresh) {
+          wx.showToast({
+            title: error instanceof Error ? error.message : '球拍品牌加载失败',
+            icon: 'none',
+          })
+          return
+        }
       } finally {
         this.setData({
           loadingBrands: false,
         })
       }
+
+      for (const key of Object.keys(itemCache)) delete itemCache[key]
+      this.loadItems()
     },
-    async loadBrandLibrary(brandId: number, seriesId = 0) {
+    async loadItems() {
+      // 命中缓存或品牌列表变空时，也要使在途请求失效。
+      const requestId = this.data.requestId + 1
+      const brandId = this.data.activeBrand?.id
       if (!brandId) {
+        this.setData({ requestId, loadingItems: false, visibleItems: [] })
         return
       }
 
-      const cacheKey = `${brandId}-${seriesId}-${this.data.reviewFilter}`
+      const seriesId = this.data.activeSeries?.id || 0
+      const cacheKey = `${brandId}-${seriesId}`
       const cachedItems = itemCache[cacheKey]
-      const cachedSeries = seriesCache[brandId] || []
-
-      if (cachedItems) {
-        this.setData({
-          series: cachedSeries,
-          visibleItems: cachedItems,
-        })
-        return
-      }
-
       this.setData({
-        loadingItems: true,
-        visibleItems: [],
-        activeRequestKey: cacheKey,
+        requestId,
+        loadingItems: !cachedItems,
+        visibleItems: cachedItems || [],
       })
+      if (cachedItems) return
 
       try {
-        const items = await listRacketLibraryItemsFromApi(brandId, seriesId || undefined, this.reviewStatus())
-        const series = seriesCache[brandId] || []
-
-        seriesCache[brandId] = series
+        const items = await listRacketLibraryItemsFromApi(brandId, seriesId || undefined)
+        if (this.data.requestId !== requestId) return
         itemCache[cacheKey] = items
-
-        if (this.data.activeRequestKey !== cacheKey) {
-          return
-        }
-
-        this.setData({
-          series,
-          visibleItems: items,
-        })
+        this.setData({ visibleItems: items })
       } catch (error) {
+        if (this.data.requestId !== requestId) return
         wx.showToast({
           title: error instanceof Error ? error.message : '球拍库加载失败',
           icon: 'none',
         })
       } finally {
-        if (this.data.activeRequestKey === cacheKey) {
+        if (this.data.requestId === requestId) {
           this.setData({
             loadingItems: false,
           })
         }
       }
     },
+    openFilters() {
+      this.setData({ showFilters: true })
+    },
+    closeFilters() {
+      this.setData({ showFilters: false })
+    },
+    noop() {},
+    clearSeries() {
+      if (!this.data.activeSeries) return
+      this.setData({ activeSeries: null })
+      this.loadItems()
+    },
     selectBrand(event: WechatMiniprogram.TouchEvent) {
-      const index = Number(event.currentTarget.dataset.index)
-      const brand = this.data.brands[index]
-
-      if (!brand) {
-        return
-      }
-
-      if (index === this.data.activeBrandIndex) {
-        this.setData({
-          showBrands: false,
-        })
-        return
-      }
-
-      const firstSeriesId = getFirstSeriesId(brand.id)
-
-      this.setData({
-        activeBrandIndex: index,
-        activeSeriesIndex: firstSeriesId ? 0 : -1,
-        series: [],
-        showBrands: false,
-      })
-
-      this.loadBrandLibrary(brand.id, firstSeriesId)
-    },
-    toggleBrands() {
-      this.setData({
-        showBrands: !this.data.showBrands,
-      })
-    },
-    closeBrands() {
-      this.setData({
-        showBrands: false,
-      })
+      const brand = this.data.brands[Number(event.currentTarget.dataset.index)]
+      if (!brand || brand.id === this.data.activeBrand?.id) return
+      this.setData({ activeBrand: brand, activeSeries: brand.series[0] || null })
+      this.loadItems()
     },
     selectSeries(event: WechatMiniprogram.TouchEvent) {
       const index = Number(event.currentTarget.dataset.index)
-      const brand = this.data.brands[this.data.activeBrandIndex]
-      const series = this.data.series[index]
-
-      if (!brand || index === this.data.activeSeriesIndex) {
-        return
-      }
-
-      this.setData({
-        activeSeriesIndex: index,
-      })
-      this.loadBrandLibrary(brand.id, series ? series.id : 0)
+      const series = this.data.activeBrand?.series[index]
+      if (!series || series.id === this.data.activeSeries?.id) return
+      this.setData({ activeSeries: series })
+      this.loadItems()
     },
     selectRacket(event: WechatMiniprogram.TouchEvent) {
       const index = Number(event.currentTarget.dataset.index)
@@ -321,10 +186,6 @@ Component({
         return
       }
 
-      if (item.isReviewed !== RACKET_REVIEW_APPROVED) {
-        wx.showToast({ title: '请先审核通过再添加', icon: 'none' })
-        return
-      }
       skipRefreshOnReturn = true
       wx.navigateTo({
         url:

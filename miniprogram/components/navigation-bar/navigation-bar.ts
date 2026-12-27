@@ -1,8 +1,8 @@
 interface WindowInfo {
-  windowWidth: number
-  safeArea: {
-    top: number
-  }
+  windowWidth?: number
+  screenWidth?: number
+  statusBarHeight?: number
+  safeArea?: { top?: number }
 }
 
 interface DeviceInfo {
@@ -17,14 +17,52 @@ interface WxInfoCompat {
   getSystemInfoSync?: () => SystemInfoCompat
 }
 
-const getFallbackInfo = (): SystemInfoCompat => {
-  return {
-    windowWidth: 375,
-    safeArea: {
-      top: 0,
-    },
-    platform: 'devtools',
+const DEFAULT_BAR_HEIGHT = 44
+const DEFAULT_MENU_SPACE = 104
+
+// 部分客户端首帧取不到窗口或胶囊，单个接口异常不应影响其他测量。
+const readInfo = <T>(read: () => T): T | undefined => {
+  try {
+    return read()
+  } catch {
+    return undefined
   }
+}
+
+const validSize = (value: number | undefined, min: number, max: number) =>
+  value !== undefined && Number.isFinite(value) && value >= min && value <= max ? value : 0
+
+const windowInset = (info?: WindowInfo) => Math.max(
+  validSize(info?.statusBarHeight, 0, 100),
+  validSize(info?.safeArea?.top, 0, 100),
+)
+
+const measureNavigation = () => {
+  const api = wx as unknown as WxInfoCompat
+  const info = readInfo(() => api.getWindowInfo?.())
+  const device = readInfo(() => api.getDeviceInfo?.())
+  const menu = readInfo(() => wx.getMenuButtonBoundingClientRect())
+  const width = validSize(info?.windowWidth, 200, 8192)
+  const inset = windowInset(info)
+  const legacy = !width || !inset || !device?.platform ? readInfo(() => api.getSystemInfoSync?.()) : undefined
+  const windowWidth = width || validSize(legacy?.windowWidth, 200, 8192)
+    || validSize(info?.screenWidth || legacy?.screenWidth, 200, 8192)
+  const platform = device?.platform || legacy?.platform
+  const statusHeight = inset || windowInset(legacy)
+
+  // 状态栏、安全区、胶囊均从屏幕顶端量起。对齐胶囊中心，同时保证整行在状态栏下方。
+  const top = validSize(menu?.top, 1, 128)
+  const bottom = validSize(menu?.bottom, 1, 192)
+  const menuHeight = validSize(menu?.height, 16, 64) || (top && validSize(bottom - top, 16, 64))
+  const menuTop = top || (menuHeight && validSize(bottom - menuHeight, 1, 128))
+  const barHeight = Math.max(platform === 'android' ? 48 : DEFAULT_BAR_HEIGHT, menuHeight + 8)
+  const alignedTop = menuTop && menuHeight ? menuTop - (barHeight - menuHeight) / 2 : menuTop
+  // 移动端没有任何有效读数时，暂留一行导航高度，待布局完成后重测。
+  const fallbackTop = platform === 'windows' || platform === 'mac' ? 0 : barHeight
+  const topInset = statusHeight || menuTop ? Math.max(statusHeight, Math.ceil(alignedTop)) : fallbackTop
+  const rightSpace = validSize(windowWidth - (menu?.left || 0), 44, Math.min(180, windowWidth / 2))
+  const menuSpace = rightSpace ? Math.ceil(rightSpace) + 4 : DEFAULT_MENU_SPACE
+  return { topInset, barHeight, menuSpace, measured: !!(menuTop && menuHeight && rightSpace) }
 }
 
 Component({
@@ -63,6 +101,11 @@ Component({
       type: Boolean,
       value: false,
     },
+    hasRightSlot: {
+      // 右侧槽位有操作按钮时收紧左侧占位，给标题留出单行空间
+      type: Boolean,
+      value: false
+    },
     animated: {
       // 显示隐藏的时候opacity动画效果
       type: Boolean,
@@ -84,30 +127,45 @@ Component({
    * 组件的初始数据
    */
   data: {
-    displayStyle: ''
+    displayStyle: '',
+    topInset: 0,
+    barHeight: DEFAULT_BAR_HEIGHT,
+    menuSpace: DEFAULT_MENU_SPACE,
+    retryTimer: 0,
   },
   lifetimes: {
     attached() {
-      const rect = wx.getMenuButtonBoundingClientRect()
-      const wxInfo = wx as unknown as WxInfoCompat
-      const fallbackInfo = wxInfo.getSystemInfoSync ? wxInfo.getSystemInfoSync() : getFallbackInfo()
-      const windowInfo = wxInfo.getWindowInfo ? wxInfo.getWindowInfo() : fallbackInfo
-      const deviceInfo = wxInfo.getDeviceInfo ? wxInfo.getDeviceInfo() : fallbackInfo
-      const isAndroid = deviceInfo.platform === 'android'
-      const isDevtools = deviceInfo.platform === 'devtools'
-
-      this.setData({
-        ios: !isAndroid,
-        innerPaddingRight: `padding-right: ${windowInfo.windowWidth - rect.left}px`,
-        leftWidth: `width: ${windowInfo.windowWidth - rect.left}px`,
-        safeAreaTop: isDevtools || isAndroid ? `height: calc(var(--height) + ${windowInfo.safeArea.top}px); padding-top: ${windowInfo.safeArea.top}px` : ``
-      })
+      this.updateLayout()
+    },
+    ready() {
+      this.refreshLayout()
+    },
+    detached() {
+      clearTimeout(this.data.retryTimer)
+    },
+  },
+  pageLifetimes: {
+    resize() {
+      this.refreshLayout()
     },
   },
   /**
    * 组件的方法列表
    */
   methods: {
+    updateLayout() {
+      const { topInset, barHeight, menuSpace, measured } = measureNavigation()
+      if (topInset !== this.data.topInset || barHeight !== this.data.barHeight || menuSpace !== this.data.menuSpace) {
+        this.setData({ topInset, barHeight, menuSpace })
+      }
+      return measured
+    },
+    refreshLayout() {
+      clearTimeout(this.data.retryTimer)
+      if (!this.updateLayout()) {
+        this.setData({ retryTimer: setTimeout(() => this.updateLayout(), 120) })
+      }
+    },
     _showChange(show: boolean) {
       const animated = this.data.animated
       let displayStyle = ''

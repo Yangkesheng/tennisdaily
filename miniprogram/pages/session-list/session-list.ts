@@ -36,6 +36,7 @@ interface SessionListData {
   sessions: SessionListItem[]
   titleText: string
   routeDateFilter: string
+  hasLoadedDay: boolean
   routeRangeFilter: string
   routeMatchRankFilter: string
   page: number
@@ -52,7 +53,11 @@ interface SessionListData {
   showDisplaySettings: boolean
   visibleFields: SessionDisplayField[]
   displayFieldOptions: SessionDisplayFieldView[]
+  fabShown: boolean
 }
+
+const FAB_IDLE_MS = 3000
+const fabHideTimers = new WeakMap<WechatMiniprogram.Page.TrivialInstance, number>()
 
 const getSessionTypeLabel = (type: TennisSessionType) => {
   switch (type) {
@@ -180,6 +185,7 @@ Page({
     sessions: [],
     titleText: '记录',
     routeDateFilter: '',
+    hasLoadedDay: false,
     routeRangeFilter: '',
     routeMatchRankFilter: '',
     page: 1,
@@ -196,6 +202,7 @@ Page({
     showDisplaySettings: false,
     visibleFields: [],
     displayFieldOptions: [],
+    fabShown: false,
   } as SessionListData,
   onLoad(options: { date?: string; range?: string; matchRank?: string }) {
     const visibleFields = loadVisibleDisplayFields()
@@ -211,6 +218,49 @@ Page({
   },
   onShow() {
     this.refreshSessions()
+    this.showFab()
+  },
+  onHide() {
+    this.clearFabTimer()
+  },
+  onUnload() {
+    this.clearFabTimer()
+  },
+  showFab() {
+    if (!this.data.routeDateFilter) {
+      return
+    }
+
+    if (!this.data.fabShown) {
+      this.setData({ fabShown: true })
+    }
+    const oldTimer = fabHideTimers.get(this)
+    if (oldTimer) {
+      clearTimeout(oldTimer)
+    }
+    fabHideTimers.set(
+      this,
+      setTimeout(() => {
+        fabHideTimers.delete(this)
+        this.setData({ fabShown: false })
+      }, FAB_IDLE_MS)
+    )
+  },
+  clearFabTimer() {
+    const oldTimer = fabHideTimers.get(this)
+    if (oldTimer) {
+      clearTimeout(oldTimer)
+      fabHideTimers.delete(this)
+    }
+  },
+  onFabActivate() {
+    this.showFab()
+  },
+  goCreateDaySession() {
+    const date = this.data.routeDateFilter
+    if (date) {
+      wx.navigateTo({ url: `/pages/session-edit/session-edit?date=${encodeURIComponent(date)}` })
+    }
   },
   onShareAppMessage() {
     const dateFilter = this.data.routeDateFilter
@@ -265,6 +315,7 @@ Page({
             pageSize: sessions.length || this.data.pageSize,
             pageSizeInput: `${sessions.length || this.data.pageSize}`,
             total: sessions.length,
+            hasLoadedDay: true,
             totalPages: sessions.length ? 1 : 0,
             hasMore: false,
             paginationText: `共 ${sessions.length} 条`,

@@ -1,10 +1,63 @@
-import type { Racket, StringingRecord } from '../../models/racket'
+import type { Racket, StringingRecord, StringingUsageSession } from '../../models/racket'
 import { deleteStringingRecordFromApi, getRacketDetailFromApi } from '../../services/racket-api-service'
+import { formatChartDuration, formatStringingDuration } from '../../utils/stringing-usage'
+
+const racketStatuses = {
+  1: { label: '主力', className: 'primary' },
+  2: { label: '在用', className: 'active' },
+  3: { label: '退役', className: 'retired' },
+} as const
+
+interface StringingSpec {
+  axis: '' | '竖线' | '横线'
+  name: string
+  gauge: string
+  tension: string
+}
+
+interface StringingRecordView extends StringingRecord {
+  isCurrent: boolean
+  specs: StringingSpec[]
+  usage: { hours: number; minutes: number } | null
+}
+
+const formatGauge = (mm?: number | null) => mm ? `${mm.toFixed(2)} mm` : ''
+
+const getStringingSpecs = (record: StringingRecord): StringingSpec[] => {
+  const { lines, stringName, verticalTension, horizontalTension } = record
+  const main = lines?.main
+  const cross = lines?.cross
+  if (main && cross && (main.name !== cross.name || main.diameterMm !== cross.diameterMm)) {
+    return [
+      { axis: '竖线', name: main.name, gauge: formatGauge(main.diameterMm), tension: verticalTension ? `${verticalTension} 磅` : '' },
+      { axis: '横线', name: cross.name, gauge: formatGauge(cross.diameterMm), tension: horizontalTension ? `${horizontalTension} 磅` : '' },
+    ]
+  }
+
+  const tension = [verticalTension && `竖 ${verticalTension}`, horizontalTension && `横 ${horizontalTension}`]
+    .filter(Boolean).join(' / ')
+  return [{
+    axis: '',
+    name: main?.name || stringName,
+    gauge: formatGauge(main?.diameterMm),
+    tension: tension ? `${tension} 磅` : '',
+  }]
+}
+
+interface StringingUsageBar extends StringingUsageSession {
+  dateText: string
+  timeText: string
+  durationText: string
+  height: number
+  accessibilityLabel: string
+}
 
 interface RacketDetailData {
   racketId: number
   racket: Racket | null
-  stringingRecords: StringingRecord[]
+  stringingRecords: StringingRecordView[]
+  stringingUsageBars: StringingUsageBar[]
+  stringingDurationText: string
   statusLabel: string
   statusClass: string
   purchasePriceText: string
@@ -19,6 +72,8 @@ Page({
     racketId: 0,
     racket: null,
     stringingRecords: [],
+    stringingUsageBars: [],
+    stringingDurationText: '',
     statusLabel: '',
     statusClass: '',
     purchasePriceText: '0.00',
@@ -30,7 +85,6 @@ Page({
   onLoad(options: { id?: string }) {
     const racketId = Number(options.id) || 0
     this.setData({ racketId })
-    this.loadDetail()
   },
   onShow() {
     if (this.data.racketId) {
@@ -61,12 +115,32 @@ Page({
     try {
       const detail = await getRacketDetailFromApi(this.data.racketId)
       const racket = detail.racket
+      const status = racketStatuses[racket.status]
+      const sessions = detail.stringingUsageSessions || []
+      const maxMinutes = sessions.reduce((max, session) => Math.max(max, session.durationMinutes), 1)
       this.setData({
         racket,
-        stringingRecords: detail.stringingRecords,
+        stringingRecords: detail.stringingRecords.map((record, index) => ({
+          ...record,
+          isCurrent: index === 0 && status.className !== 'retired',
+          specs: getStringingSpecs(record),
+          usage: Number.isFinite(record.usageMinutes)
+            ? { hours: Math.floor(record.usageMinutes / 60), minutes: record.usageMinutes % 60 }
+            : null,
+        })),
+        stringingUsageBars: sessions.map((session) => ({
+          ...session,
+          dateText: session.date.slice(5, 10).replace('-', '/'),
+          timeText: session.date.slice(11, 16),
+          durationText: formatChartDuration(session.durationMinutes),
+          height: session.durationMinutes / maxMinutes * 150,
+          accessibilityLabel: `${session.date}，${formatStringingDuration(session.durationMinutes)}`,
+        })),
+        stringingDurationText: formatStringingDuration(racket.afterStringingUsageMinutes),
         openedRecordId: 0,
-        statusLabel: racket.status === 1 ? '主力' : racket.status === 3 ? '退役' : '在用',
-        statusClass: racket.status === 1 ? 'primary' : racket.status === 3 ? 'retired' : 'active',
+        isSwipeAction: false,
+        statusLabel: status.label,
+        statusClass: status.className,
         purchasePriceText: racket.purchasePrice.toFixed(2),
       })
     } catch (error) {
@@ -94,6 +168,7 @@ Page({
     wx.previewImage({
       urls: [imageUrl],
       current: imageUrl,
+      showmenu: false,
     })
   },
   onRecordTouchStart(event: WechatMiniprogram.TouchEvent) {
@@ -105,6 +180,7 @@ Page({
     this.setData({
       touchStartX: touch.clientX,
       touchStartY: touch.clientY,
+      isSwipeAction: false,
     })
   },
   onRecordTouchEnd(event: WechatMiniprogram.TouchEvent) {
@@ -131,7 +207,11 @@ Page({
       this.setData({ isSwipeAction: false })
       return
     }
-    if (!this.data.racket || !recordId || this.data.openedRecordId === recordId) {
+    if (this.data.openedRecordId) {
+      this.setData({ openedRecordId: 0 })
+      return
+    }
+    if (!this.data.racket || !recordId) {
       return
     }
 

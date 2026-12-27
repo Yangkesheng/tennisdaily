@@ -4,18 +4,50 @@
     <view class="stringing-content">
       <view class="edit-hero">
         <text class="edit-title">{{pageTitle}}</text>
-        <text class="racket-name">{{racketName}}</text>
+        <view class="hero-meta">
+          <text class="racket-name">{{racketName}}</text>
+          <view wx:if="{{!recordId && latestConfig}}" class="reuse-link" bindtap="applyLatestConfig" hover-class="selection-pressed" role="button" aria-label="沿用上次球线、磅数、地点和费用，保留当前时间">{{applyingLatest ? '填入中…' : '沿用上次'}}</view>
+          <view wx:elif="{{!recordId && latestError}}" class="reuse-link" bindtap="loadLatestConfig" hover-class="selection-pressed" role="button" aria-label="重新加载上次穿线信息">重试上次</view>
+        </view>
       </view>
 
       <view class="field-grid">
-        <view class="input-card">
-          <text>球线名称</text>
-          <input value="{{draft.stringName}}" placeholder="Poly Tour Pro" bindinput="onStringNameInput" />
+        <view wx:if="{{loadingRecord}}" class="config-note">加载配置中…</view>
+        <view wx:if="{{loadError}}" class="config-note" bindtap="loadRemoteConfig">{{loadError}} · 点击重试</view>
+        <view class="input-card string-choice">
+          <view class="selected-string-row">
+            <text class="selected-axis">{{hybrid ? '竖线' : '球线'}}</text>
+            <view class="selected-string-info">
+              <view class="selected-string-name {{!lines.main.name ? 'selected-string-empty' : ''}}" data-axis="main" bindtap="openPicker" hover-class="selection-pressed">{{lines.main.name || '选择球线'}}</view>
+              <view wx:if="{{lines.main.name}}" class="selected-gauge" data-string-id="{{lines.main.stringId}}" data-axis="main" bindtap="openPicker" hover-class="selection-pressed">{{mainGaugeText || '补充线径'}}<text class="gauge-edit-mark">⌄</text></view>
+            </view>
+            <view class="selected-change" data-axis="main" bindtap="openPicker" hover-class="selection-pressed">{{lines.main.name ? '更换' : '选择'}}<text>›</text></view>
+          </view>
+          <view wx:if="{{hybrid}}" class="selected-string-row selected-cross-row">
+            <text class="selected-axis">横线</text>
+            <view class="selected-string-info">
+              <view class="selected-string-name {{!lines.cross.name ? 'selected-string-empty' : ''}}" data-axis="cross" bindtap="openPicker" hover-class="selection-pressed">{{lines.cross.name || '选择球线'}}</view>
+              <view wx:if="{{lines.cross.name}}" class="selected-gauge" data-string-id="{{lines.cross.stringId}}" data-axis="cross" bindtap="openPicker" hover-class="selection-pressed">{{crossGaugeText || '补充线径'}}<text class="gauge-edit-mark">⌄</text></view>
+            </view>
+            <view class="selected-change" data-axis="cross" bindtap="openPicker" hover-class="selection-pressed">{{lines.cross.name ? '更换' : '选择'}}<text>›</text></view>
+          </view>
+          <view class="string-mode-row" bindtap="toggleHybrid" hover-class="selection-pressed">
+            <text class="string-mode-label">{{hybrid ? '横竖不同线' : '横竖同线'}}</text>
+            <view class="string-mode-action">{{hybrid ? '改为同线' : '使用混线'}}<text>›</text></view>
+          </view>
         </view>
-        <view class="input-card">
-          <text>穿线地点</text>
-          <input value="{{draft.storeName}}" placeholder="可不填" bindinput="onStoreNameInput" />
+        <view class="store-field">
+        <button class="input-card store-selector {{draft.storeName ? 'store-selector-clearable' : ''}}" bindtap="chooseStore" loading="{{choosingLocation}}" disabled="{{saving || choosingLocation || loadingRecord}}" hover-class="selection-pressed" aria-label="在地图中选择穿线地点">
+          <text class="store-label">穿线地点</text>
+          <view class="store-copy"><text class="store-name {{!draft.storeName ? 'store-placeholder' : ''}}">{{draft.storeName || '地图选择（选填）'}}</text><text wx:if="{{draft.storeLocation.address}}" class="store-address">{{draft.storeLocation.address}}</text></view>
+          <text wx:if="{{!draft.storeName}}" class="store-arrow">›</text>
+        </button>
+        <button wx:if="{{draft.storeName}}" class="store-clear" bindtap="clearStore" disabled="{{saving || choosingLocation || loadingRecord}}" aria-label="清除穿线地点">×</button>
         </view>
+        <view wx:if="{{recentStores.length}}" class="store-shortcuts">
+          <button wx:for="{{recentStores}}" wx:key="index" class="store-shortcut" data-index="{{index}}" bindtap="chooseRecentStore" disabled="{{saving || choosingLocation || loadingRecord}}" hover-class="selection-pressed">{{item.storeName}}</button>
+        </view>
+        <view wx:if="{{storesError}}" class="store-history-error"><text>最近场所加载失败</text><button bindtap="loadRecentStores" disabled="{{storesLoading}}">重试</button></view>
         <view class="input-card tension-card">
           <text>磅数</text>
           <view class="tension-inline">
@@ -49,6 +81,8 @@
   </scroll-view>
 
   <view class="bottom-action-area">
-    <button class="submit-button" loading="{{saving}}" disabled="{{saving}}" bindtap="submitStringing">保存</button>
+    <button class="submit-button" loading="{{saving}}" disabled="{{saving || choosingLocation || loadingRecord || (recordId && loadError)}}" bindtap="submitStringing">保存</button>
   </view>
 </view>
+
+<string-picker visible="{{pickerVisible}}" string-id="{{pickerStringId}}" bind:select="onSelectString" bind:close="closePicker" />

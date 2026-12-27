@@ -2,11 +2,13 @@
 <scroll-view class="page privacy-page" scroll-y>
   <view class="privacy-card">
     <text class="title">网球日记隐私保护指引</text>
-    <text class="meta">更新日期：2026-06-21</text>
-    <text class="meta">生效日期：2026-06-21</text>
+    <text class="meta">更新日期：2026-11-09</text>
+    <text class="meta">生效日期：2026-11-09</text>
 
     <text class="section-title">一、我们收集的信息</text>
-    <text class="paragraph">为提供登录、记录、同步和展示功能，我们可能收集微信登录标识、昵称、头像、打球记录、球拍信息和穿线记录。</text>
+    <text class="paragraph">为提供登录、记录、同步和展示功能，我们可能收集微信登录标识、昵称、头像、打球记录、球拍信息和穿线记录。使用地图选场时，微信地图会处理相关位置能力；只有你确认保存后，我们才将所选球场名称、地址、经纬度及坐标系保存到业务后端，用于记录回显、默认球场及个人最近场地推荐。我们不上传搜索关键词、未保存的候选地点或你的当前定位。</text>
+    <text class="paragraph">同意指引后，我们使用随机安装标识和打开时间统计未注册打开量。登录后标识与账号关联，按账号和打开日期统计每日活跃人数，看板仅展示汇总数据。</text>
+    <text class="paragraph">你主动提交意见反馈时，我们会保存反馈正文并关联当前登录账号，用于排查问题和改进功能。</text>
 
     <text class="section-title">二、我们如何使用信息</text>
     <text class="paragraph">这些信息用于保存和展示你的打球记录、统计打球情况、管理球拍和穿线记录，以及在多设备登录后同步你的个人数据。</text>
@@ -16,9 +18,10 @@
 
     <text class="section-title">四、信息共享</text>
     <text class="paragraph">除获得你的明确同意、法律法规要求或维护服务安全所必需外，我们不会向第三方共享你的个人信息。</text>
+    <text class="paragraph">提交反馈时，微信内容安全服务会处理反馈正文和微信登录标识，用于内容安全校验。</text>
 
     <text class="section-title">五、你如何管理信息</text>
-    <text class="paragraph">你可以在小程序内新增、编辑、删除打球记录和球拍信息，修改头像和昵称，或退出登录。</text>
+    <text class="paragraph">你可以在小程序内新增、编辑、删除打球记录和球拍信息，修改头像和昵称，或退出登录。你可以更换或清空记录中的场地及默认球场。删除记录后，其场地信息不再通过普通查询和推荐展示；记录采用逻辑删除，不等同于立即物理清除数据库或备份。</text>
 
     <text class="section-title">六、未成年人保护</text>
     <text class="paragraph">如果你是未成年人，请在监护人同意和指导下使用本小程序。</text>

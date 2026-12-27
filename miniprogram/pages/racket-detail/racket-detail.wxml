@@ -1,4 +1,4 @@
-<navigation-bar title="球拍详情" back="{{true}}" color="#05070c" background="transparent"></navigation-bar>
+<navigation-bar title="球拍详情" back="{{true}}" color="var(--navigation-back-color, #05070c)" background="transparent"></navigation-bar>
 <scroll-view class="page racket-detail-page" scroll-y>
   <view wx:if="{{racket}}" class="detail-content">
     <view class="hero-card">
@@ -20,50 +20,83 @@
     <view class="stats-grid">
       <view class="stat-card">
         <text class="stat-value">{{racket.usageCount}}</text>
-        <text class="stat-label">累计次数</text>
+        <text class="stat-label">球拍累计次数</text>
       </view>
       <view class="stat-card">
         <text class="stat-value">{{racket.usageHours}}h</text>
-        <text class="stat-label">累计时间</text>
-      </view>
-      <view class="stat-card">
-        <text class="stat-value">{{racket.afterStringingUsageCount}}</text>
-        <text class="stat-label">穿线后次数</text>
-      </view>
-      <view class="stat-card">
-        <text class="stat-value">{{racket.afterStringingUsageHours}}h</text>
-        <text class="stat-label">穿线后时间</text>
+        <text class="stat-label">球拍累计时间</text>
       </view>
     </view>
 
-    <view class="section-card">
-      <view class="section-header">
-        <text class="section-title">穿线记录</text>
-        <view class="small-button" bindtap="goStringing">新增</view>
+    <view wx:if="{{racket.lastStringDate}}" class="section-card">
+      <view class="section-header stringing-usage-header">
+        <text class="section-title">{{stringingRecords[0].stringName || '本次穿线后上场记录'}}</text>
+        <text class="stringing-usage-summary">{{racket.afterStringingUsageCount}} 场 · {{stringingDurationText}}</text>
+      </view>
+      <scroll-view wx:if="{{stringingUsageBars.length}}" class="stringing-usage-scroll" scroll-x>
+        <view class="stringing-usage-chart">
+          <view wx:for="{{stringingUsageBars}}" wx:key="id" class="stringing-usage-column" aria-role="img" aria-label="{{item.accessibilityLabel}}">
+            <view class="stringing-usage-plot">
+              <text class="stringing-usage-duration">{{item.durationText}}</text>
+              <view class="stringing-usage-bar" style="height: {{item.height}}rpx;"></view>
+            </view>
+            <text class="stringing-usage-date">{{item.dateText}}</text>
+            <text wx:if="{{item.timeText}}" class="stringing-usage-time">{{item.timeText}}</text>
+          </view>
+        </view>
+      </scroll-view>
+      <view wx:else class="empty-text">{{racket.afterStringingUsageCount ? '暂无可显示的场次明细' : '穿线后暂无上场记录'}}</view>
+    </view>
+
+    <view class="section-card stringing-history">
+      <view class="history-header">
+        <text class="history-title">穿线记录</text>
+        <text wx:if="{{stringingRecords.length}}" class="history-count">{{stringingRecords.length}} 次</text>
+        <button class="history-add" size="mini" bindtap="goStringing" hover-class="history-add-pressed" aria-label="新增穿线记录">
+          <text class="history-add-label">＋ 新增</text>
+        </button>
       </view>
       <view wx:if="{{stringingRecords.length}}" class="stringing-list">
-        <view wx:for="{{stringingRecords}}" wx:key="id" class="stringing-swipe-row">
-          <button wx:if="{{openedRecordId === item.id}}" class="stringing-delete-action" data-id="{{item.id}}" catchtap="deleteStringingRecord">删除</button>
+        <view wx:for="{{stringingRecords}}" wx:key="id" class="stringing-swipe-row {{item.isCurrent ? 'current' : ''}}">
           <view
             class="stringing-row {{openedRecordId === item.id ? 'opened' : ''}}"
             data-id="{{item.id}}"
+            aria-role="button"
+            hover-class="stringing-pressed"
+            hover-stay-time="80"
             bindtouchstart="onRecordTouchStart"
             bindtouchend="onRecordTouchEnd"
             bindtap="editStringingRecord"
           >
-            <view class="stringing-main">
-              <view class="stringing-title-row">
-                <text class="stringing-name">{{item.stringName}}</text>
-                <text class="stringing-tension">竖{{item.verticalTension || '-'}} / 横{{item.horizontalTension || '-'}}磅</text>
+            <view class="stringing-summary">
+              <view class="stringing-specs">
+                <view wx:for="{{item.specs}}" wx:for-index="specIndex" wx:for-item="spec" wx:key="axis" class="stringing-spec">
+                  <view class="stringing-title-row">
+                    <text wx:if="{{item.isCurrent && specIndex === 0}}" class="stringing-current">当前</text>
+                    <text class="stringing-name">{{spec.name}}</text>
+                  </view>
+                  <view wx:if="{{spec.axis || spec.gauge || spec.tension}}" class="stringing-parameters">
+                    <text wx:if="{{spec.axis || spec.gauge}}">{{spec.axis}}{{spec.axis && spec.gauge ? ' ' : ''}}{{spec.gauge}}</text>
+                    <text wx:if="{{spec.tension}}">{{spec.tension}}</text>
+                  </view>
+                </view>
               </view>
-              <text wx:if="{{item.storeName}}" class="stringing-store">{{item.storeName}}</text>
-              <text class="stringing-meta">{{item.stringDate}}</text>
+              <view wx:if="{{item.usage}}" class="stringing-record-usage">
+                <text class="stringing-duration-label">累计</text>
+                <text class="stringing-duration">{{item.usage.hours || item.usage.minutes}}</text>
+                <text>{{item.usage.hours ? '小时' : '分钟'}}</text>
+                <text wx:if="{{item.usage.hours && item.usage.minutes}}">{{item.usage.minutes}} 分</text>
+              </view>
             </view>
-            <text class="stringing-cost">¥{{item.cost}}</text>
+            <view class="stringing-footer">
+              <text class="stringing-meta">{{item.stringDate}}<text wx:if="{{item.storeName}}"> · {{item.storeName}}</text></text>
+              <text class="stringing-cost">¥{{item.cost}}</text>
+            </view>
           </view>
+          <button wx:if="{{openedRecordId === item.id}}" class="stringing-delete-action" size="mini" data-id="{{item.id}}" catchtap="deleteStringingRecord">删除</button>
         </view>
       </view>
-      <view wx:else class="empty-text">暂无穿线记录</view>
+      <view wx:else class="history-empty">还没有穿线记录，点「新增」记下第一次穿线。</view>
     </view>
   </view>
 

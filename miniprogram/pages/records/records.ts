@@ -139,7 +139,7 @@ Page({
         loadFailed: true,
       })
       wx.showToast({
-        title: error instanceof Error ? error.message : '个人记录加载失败',
+        title: error instanceof Error ? error.message : '打球成就加载失败',
         icon: 'none',
       })
     }

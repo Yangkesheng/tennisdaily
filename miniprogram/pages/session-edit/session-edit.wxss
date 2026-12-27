@@ -17,15 +17,69 @@
 }
 
 .edit-hero {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
   padding: 26rpx 0 44rpx;
+}
+
+.edit-page .record-preferences-link {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  box-sizing: border-box;
+  background: transparent;
+  transition: opacity 0.16s ease;
+}
+
+.record-preferences-label {
+  padding: 8rpx 16rpx;
+  border-radius: 18rpx;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 0 0 1rpx rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(20px);
+  color: #2b61b3;
+  font-size: 26rpx;
+  font-weight: 700;
+  line-height: 36rpx;
+  white-space: nowrap;
+  transition: transform 0.16s ease;
+}
+
+.edit-page .record-preferences-link::after {
+  border: none;
+}
+
+.edit-page .record-preferences-link.control-pressed {
+  opacity: 0.72;
+}
+
+.record-preferences-link.control-pressed .record-preferences-label {
+  transform: scale(0.97);
+}
+
+.edit-page .record-preferences-link[disabled] {
+  background: transparent;
+  opacity: 0.45;
 }
 
 .edit-title {
   display: block;
+  flex: 1;
+  min-width: 0;
   color: #05070c;
   font-size: 64rpx;
   font-weight: 800;
   line-height: 1.12;
+  white-space: nowrap;
 }
 
 .field-group {
@@ -296,6 +350,56 @@
   font-size: 30rpx;
 }
 
+.input-card.equipment-card {
+  padding: 14rpx 24rpx;
+}
+
+.equipment-picker {
+  flex: 1;
+  min-width: 0;
+}
+
+.equipment-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+  min-height: 64rpx;
+}
+
+.equipment-picker-row .picker-inline {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clearable-field {
+  position: relative;
+  width: 100%;
+}
+
+.edit-page .input-card.has-field-clear {
+  padding-right: 88rpx;
+}
+
+.edit-page .field-clear {
+  position: absolute;
+  right: 4rpx;
+  top: 4rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64rpx;
+  height: 64rpx;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #d64545;
+  font-size: 32rpx;
+  font-weight: 400;
+  line-height: 1;
+}
+
 .bottom-action-area {
   flex-shrink: 0;
   padding: 24rpx 28rpx calc(56rpx + env(safe-area-inset-bottom));
@@ -303,10 +407,11 @@
   box-sizing: border-box;
 }
 
-.submit-button {
+.edit-page .submit-button {
   width: 100%;
   height: 96rpx;
-  margin-top: 0;
+  margin: 0;
+  box-sizing: border-box;
   border-radius: 48rpx;
   background: #3778db;
   color: #fff;
@@ -315,3 +420,68 @@
   line-height: 96rpx;
   box-shadow: 0 8rpx 24rpx rgba(55, 120, 219, 0.3);
 }
+
+.edit-page .court-selector {
+  width: 100%;
+  margin: 0;
+  text-align: left;
+  line-height: 1.5;
+}
+.court-selector::after { border: none; }
+.court-selector .court-field-label { width: 96rpx; }
+.court-copy { flex: 1; min-width: 0; }
+.court-selector .court-name { display: block; width: auto; color: #17251c; font-size: 30rpx; font-weight: 400; word-break: break-all; }
+.court-selector .court-placeholder { color: rgba(13, 23, 40, 0.42); }
+.court-selector .court-address, .court-address { display: block; width: auto; margin-top: 6rpx; color: rgba(13, 23, 40, 0.48); font-size: 23rpx; font-weight: 400; line-height: 1.5; word-break: break-all; }
+.court-selector .court-chevron, .court-chevron { flex: none; width: auto; color: rgba(13, 23, 40, 0.42); font-size: 32rpx; font-weight: 400; }
+.court-error { margin: 12rpx 0; font-size: 23rpx; color: #805633; }
+.edit-page > navigation-bar { display: block; flex-shrink: 0; }
+.court-name, .court-address { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.court-pressed { opacity: 0.7; }
+
+.court-picker-mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(28, 24, 22, 0.34);
+}
+.court-picker-sheet {
+  width: 100%;
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 28rpx 28rpx calc(24rpx + env(safe-area-inset-bottom));
+  border-radius: 36rpx 36rpx 0 0;
+  background: #faf5f0;
+}
+.court-picker-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24rpx; }
+.court-picker-title { color: #17251c; font-size: 34rpx; font-weight: 600; }
+.court-picker-sheet button { margin: 0; box-sizing: border-box; line-height: 1.5; }
+.court-picker-sheet button::after { border: none; }
+.court-picker-sheet .court-picker-close, .court-picker-sheet .court-input-clear { flex: none; width: 64rpx; padding: 4rpx; color: rgba(13, 23, 40, 0.5); background: transparent; font-size: 38rpx; font-weight: 400; }
+.court-input-row { display: flex; align-items: center; min-height: 92rpx; padding: 0 12rpx 0 24rpx; border-radius: 18rpx; border: 1rpx solid rgba(55, 120, 219, 0.22); background: #fff; }
+.court-name-input { flex: 1; min-width: 0; height: 92rpx; font-size: 28rpx; color: #17251c; }
+.court-picker-sheet .court-map-entry { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 24rpx 0; background: transparent; text-align: left; }
+.court-map-title { display: block; font-size: 28rpx; color: #3778db; font-weight: 500; }
+.court-map-subtitle { display: block; margin-top: 4rpx; font-size: 23rpx; color: rgba(13, 23, 40, 0.48); }
+.court-options-scroll { flex-shrink: 1; min-height: 0; max-height: 400rpx; }
+.court-picker-label { display: block; padding: 12rpx 0; font-size: 23rpx; color: rgba(13, 23, 40, 0.46); }
+.court-picker-sheet .court-picker-option { display: flex; align-items: center; gap: 20rpx; width: 100%; min-height: 112rpx; padding: 20rpx 0; border-radius: 0; border-bottom: 1rpx solid rgba(50, 40, 30, 0.07); background: transparent; text-align: left; }
+.court-option-name { display: block; font-size: 29rpx; font-weight: 500; color: #17251c; word-break: break-all; }
+.court-option-action { flex: none; font-size: 24rpx; color: #3778db; }
+.court-picker-error { display: flex; align-items: center; justify-content: space-between; padding: 12rpx 0; font-size: 24rpx; color: #805633; }
+.court-picker-sheet .court-picker-error button { width: auto; padding: 8rpx 12rpx; color: #3778db; background: transparent; font-size: 24rpx; }
+.court-picker-footer { flex: none; display: flex; align-items: center; gap: 24rpx; padding-top: 24rpx; }
+.court-picker-sheet .court-skip { width: auto; padding: 16rpx 0; background: transparent; color: rgba(13, 23, 40, 0.52); font-size: 26rpx; font-weight: 400; }
+.court-picker-sheet .court-confirm { flex: 1; width: auto; padding: 20rpx 24rpx; border-radius: 20rpx; background: #3778db; color: #fff; font-size: 28rpx; font-weight: 500; }
+
+/* Secondary shortcuts sit outside the main field card. */
+.court-shortcuts { display: flex; flex-direction: row; flex-wrap: nowrap; width: 100%; box-sizing: border-box; gap: 10rpx; margin: -8rpx 0 2rpx; padding: 0 8rpx; }
+.edit-page .court-shortcut { flex: 1 1 0%; width: 0; min-width: 0; max-width: 100%; box-sizing: border-box; margin: 0; padding: 8rpx 18rpx; border-radius: 999rpx; background: rgba(255, 255, 255, 0.26); color: rgba(13, 23, 40, 0.48); font-size: 22rpx; font-weight: 400; line-height: 1.5; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.court-shortcut::after { border: none; }

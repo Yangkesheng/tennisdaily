@@ -1,9 +1,16 @@
+@import "../../templates/stringing-usage.wxss";
+
 .index-page {
   min-height: 100vh;
-  padding: 28rpx 28rpx calc(240rpx + env(safe-area-inset-bottom));
+  padding: 28rpx 28rpx 0;
   box-sizing: border-box;
   background: linear-gradient(45deg, #f5efe6 0%, #eed6ca 50%, #e2bda9 100%);
   background-attachment: fixed;
+}
+
+/* 页面尾部为悬浮按钮留出 120rpx，卡片与按钮之间保留 28rpx。 */
+.index-scroll-end {
+  height: 148rpx;
 }
 
 .hero {
@@ -120,28 +127,19 @@
   white-space: nowrap;
 }
 
-.stat-label-row {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-  max-width: 100%;
-  margin-top: 6rpx;
+.expense-cell {
+  position: relative;
 }
 
-.stat-label-row .stat-label {
-  margin-top: 0;
-}
-
-.expense-eye {
-  flex: none;
-  color: rgba(13, 23, 40, 0.48);
-  font-size: 22rpx;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.expense-eye:active {
-  opacity: 0.62;
+.expense-cell .expense-eye {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 88rpx;
+  min-width: 0;
+  height: 88rpx;
+  margin: 0;
+  padding: 0;
 }
 
 .primary-racket-section,
@@ -245,6 +243,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.racket-mark {
+  align-self: center;
 }
 
 .racket-image,
@@ -364,109 +366,6 @@
   border-radius: 16rpx;
   background: rgba(80, 203, 112, 0.1);
   box-sizing: border-box;
-}
-
-.stringing-spec {
-  display: block;
-  color: rgba(13, 23, 40, 0.78);
-  font-size: 23rpx;
-  font-weight: 900;
-  line-height: 1.12;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.stringing-health-text {
-  display: block;
-  margin-top: 7rpx;
-  font-size: 20rpx;
-  font-weight: 900;
-  line-height: 1.15;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.stringing-health-segments {
-  display: flex;
-  gap: 6rpx;
-  margin-top: 10rpx;
-}
-
-.stringing-health-segment {
-  flex: 1;
-  height: 12rpx;
-  border-radius: 4rpx;
-  background: rgba(13, 23, 40, 0.08);
-}
-
-.stringing-health-segment.on {
-  background: rgba(31, 122, 77, 0.8);
-}
-
-.stringing-panel.health-fresh {
-  background: rgba(80, 203, 112, 0.1);
-}
-
-.stringing-panel.health-fresh .stringing-health-text {
-  color: rgba(31, 122, 77, 0.92);
-}
-
-.stringing-panel.health-peak {
-  background: rgba(80, 203, 112, 0.1);
-}
-
-.stringing-panel.health-peak .stringing-health-text {
-  color: rgba(31, 122, 77, 0.92);
-}
-
-.stringing-panel.health-good {
-  background: rgba(45, 212, 191, 0.12);
-}
-
-.stringing-panel.health-good .stringing-health-text {
-  color: rgba(13, 148, 136, 0.94);
-}
-
-.stringing-panel.health-good .stringing-health-segment.on {
-  background: rgba(13, 148, 136, 0.85);
-}
-
-.stringing-panel.health-decline {
-  background: rgba(251, 191, 36, 0.12);
-}
-
-.stringing-panel.health-decline .stringing-health-text {
-  color: rgba(180, 83, 9, 0.94);
-}
-
-.stringing-panel.health-decline .stringing-health-segment.on {
-  background: rgba(217, 119, 6, 0.85);
-}
-
-.stringing-panel.health-dead {
-  background: rgba(251, 146, 60, 0.14);
-}
-
-.stringing-panel.health-dead .stringing-health-text {
-  color: rgba(194, 65, 12, 0.94);
-}
-
-.stringing-panel.health-dead .stringing-health-segment.on {
-  background: rgba(234, 88, 12, 0.88);
-}
-
-.stringing-panel.health-expired {
-  background: rgba(248, 113, 113, 0.12);
-}
-
-.stringing-panel.health-expired .stringing-health-text {
-  color: rgba(185, 28, 28, 0.94);
-}
-
-.stringing-panel.health-expired .stringing-health-segment.on {
-  background: rgba(220, 38, 38, 0.88);
 }
 
 .empty-stringing-panel {

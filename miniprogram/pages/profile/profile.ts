@@ -1,13 +1,14 @@
 import type { PersonalRecords } from '../../models/records'
 import type { RacketDashboard } from '../../models/racket'
 import type { ShoeStats } from '../../models/shoe'
-import { getCurrentUserFromApi, requireLoginPage, type UserProfile } from '../../services/auth-service'
+import { getAdminPermissionsFromApi, getCurrentUserFromApi, getToken, redirectToLogin, type UserProfile } from '../../services/auth-service'
 import { getPersonalRecordsFromApi } from '../../services/records-api-service'
 import { getRacketStatsFromApi } from '../../services/racket-api-service'
 import { getShoeStatsFromApi } from '../../services/shoe-api-service'
 import { getUserSettingsFromApi } from '../../services/user-settings-service'
 
 interface ProfileData {
+  isLoggedIn: boolean
   user: UserProfile | null
   signature: string
   isExpenseVisible: boolean
@@ -21,7 +22,45 @@ interface ProfileData {
   dashboard: RacketDashboard
   shoeDashboard: ShoeStats
   gearTotalCostText: string
+  isAdmin: boolean
 }
+
+const createEmptyRacketDashboard = (): RacketDashboard => ({
+  racketCount: 0,
+  racketCost: 0,
+  stringingCost: 0,
+  totalCost: 0,
+  racketCostText: '0.00',
+  stringingCostText: '0.00',
+  totalCostText: '0.00',
+})
+
+const createEmptyShoeDashboard = (): ShoeStats => ({
+  shoeCount: 0,
+  shoeCost: 0,
+  totalCost: 0,
+  shoeCostText: '0.00',
+  totalCostText: '0.00',
+})
+
+const createGuestDashboardState = () => ({
+  isLoggedIn: false,
+  user: null,
+  signature: '',
+  streakDays: 0,
+  streakVisible: false,
+  playingYearsText: '',
+  totalCount: 0,
+  totalHoursText: '0.0',
+  totalCostText: '0',
+  championCount: 0,
+  dashboard: createEmptyRacketDashboard(),
+  shoeDashboard: createEmptyShoeDashboard(),
+  gearTotalCostText: '0',
+  isAdmin: false,
+})
+
+let profileRefreshSeq = 0
 
 const formatMoneyText = (value: number) => {
   if (!value) {
@@ -65,33 +104,8 @@ const buildRecordsView = (records: PersonalRecords) => {
 
 Component({
   data: {
-    user: null,
-    signature: '',
+    ...createGuestDashboardState(),
     isExpenseVisible: true,
-    streakDays: 0,
-    streakVisible: false,
-    playingYearsText: '',
-    totalCount: 0,
-    totalHoursText: '0.0',
-    totalCostText: '0',
-    championCount: 0,
-    dashboard: {
-      racketCount: 0,
-      racketCost: 0,
-      stringingCost: 0,
-      totalCost: 0,
-      racketCostText: '0.00',
-      stringingCostText: '0.00',
-      totalCostText: '0.00',
-    },
-    shoeDashboard: {
-      shoeCount: 0,
-      shoeCost: 0,
-      totalCost: 0,
-      shoeCostText: '0.00',
-      totalCostText: '0.00',
-    },
-    gearTotalCostText: '0',
   } as ProfileData,
   pageLifetimes: {
     show() {
@@ -100,29 +114,52 @@ Component({
   },
   methods: {
     async refreshDashboard() {
-      if (requireLoginPage()) {
+      const requestSeq = ++profileRefreshSeq
+
+      if (!getToken()) {
+        this.setData(createGuestDashboardState())
         return
       }
 
+      if (!this.data.isLoggedIn) {
+        this.setData({ isLoggedIn: true })
+      }
+
       try {
-        const [records, dashboard, shoeDashboard, user, settings] = await Promise.all([
+        const [records, dashboard, shoeDashboard, user, settings, permissions] = await Promise.all([
           getPersonalRecordsFromApi(),
           getRacketStatsFromApi(),
           getShoeStatsFromApi(),
           getCurrentUserFromApi(),
           getUserSettingsFromApi(),
+          getAdminPermissionsFromApi().catch(() => ({ isAdmin: false })),
         ])
+
+        if (requestSeq !== profileRefreshSeq || !getToken()) {
+          return
+        }
 
         this.setData({
           ...buildRecordsView(records),
+          isLoggedIn: true,
           user,
           signature: settings.signature || '',
           playingYearsText: getPlayingYearsText(user.startPlayingDate),
           dashboard,
           shoeDashboard,
           gearTotalCostText: formatMoneyText(dashboard.totalCost + shoeDashboard.totalCost),
+          isAdmin: permissions.isAdmin,
         })
       } catch (error) {
+        if (requestSeq !== profileRefreshSeq) {
+          return
+        }
+
+        if (!getToken()) {
+          this.setData(createGuestDashboardState())
+          return
+        }
+
         wx.showToast({
           title: error instanceof Error ? error.message : '服务暂时不可用',
           icon: 'none',
@@ -134,22 +171,49 @@ Component({
         isExpenseVisible: !this.data.isExpenseVisible,
       })
     },
+    goLogin() {
+      redirectToLogin()
+    },
+    ensureUserLoggedIn() {
+      if (getToken()) {
+        return true
+      }
+
+      redirectToLogin()
+      return false
+    },
     goRecords() {
+      if (!this.ensureUserLoggedIn()) {
+        return
+      }
+
       wx.navigateTo({
         url: '/pages/records/records',
       })
     },
     goShoes() {
+      if (!this.ensureUserLoggedIn()) {
+        return
+      }
+
       wx.navigateTo({
         url: '/pages/shoes/shoes',
       })
     },
     goRackets() {
+      if (!this.ensureUserLoggedIn()) {
+        return
+      }
+
       wx.navigateTo({
         url: '/pages/rackets/rackets',
       })
     },
     goUserProfile() {
+      if (!this.ensureUserLoggedIn()) {
+        return
+      }
+
       wx.navigateTo({
         url: '/pages/user-profile/user-profile',
       })
@@ -165,9 +229,20 @@ Component({
       })
     },
     goSettings() {
+      if (!this.ensureUserLoggedIn()) {
+        return
+      }
+
       wx.navigateTo({
         url: '/pages/settings/settings',
       })
+    },
+    goAdminAnalytics() {
+      if (!this.ensureUserLoggedIn()) {
+        return
+      }
+
+      wx.navigateTo({ url: '/pages/admin-analytics/admin-analytics' })
     },
     onShareAppMessage() {
       return {

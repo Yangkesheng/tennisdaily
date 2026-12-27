@@ -1,0 +1,37 @@
+<template name="stringingUsageChart">
+  <view class="stringing-usage-chart" aria-label="近期每日上场时长，每柱一天">
+    <view wx:for="{{bars}}" wx:key="day" class="stringing-usage-column">
+      <view class="stringing-usage-track">
+        <text class="stringing-usage-duration">{{item.durationText}}</text>
+        <view class="stringing-usage-bar {{item.isLatest ? 'stringing-usage-bar-latest' : ''}}" style="height: {{item.height}}rpx"></view>
+      </view>
+      <text class="stringing-usage-date">{{item.dateText}}</text>
+    </view>
+  </view>
+</template>
+
+<template name="stringingUsage">
+  <view class="stringing-usage-panel">
+    <text class="stringing-usage-spec">{{specText || '当前球线'}}</text>
+    <view wx:if="{{hasStringDate}}" class="stringing-usage-total">
+      <text>穿线后累计</text>
+      <text class="stringing-usage-value">{{usage.totalText}}</text>
+      <text wx:if="{{usage.ageText}}" class="stringing-usage-age">{{usage.ageText}}</text>
+    </view>
+    <block wx:if="{{usage.canSwipe}}">
+      <view class="stringing-usage-swipe-hint">最近 {{usage.dayCount}} 个上场日 · 横滑回看</view>
+      <swiper class="stringing-usage-swiper" current="{{1}}"
+        catchtouchstart="onStringingChartTouch" catchtouchend="onStringingChartTouch">
+        <swiper-item>
+          <template is="stringingUsageChart" data="{{bars: usage.earlierBars}}" />
+        </swiper-item>
+        <swiper-item>
+          <template is="stringingUsageChart" data="{{bars: usage.latestBars}}" />
+        </swiper-item>
+      </swiper>
+    </block>
+    <template wx:elif="{{usage.dayCount}}" is="stringingUsageChart" data="{{bars: usage.latestBars}}" />
+    <text wx:elif="{{hasStringDate && !usageCount}}" class="stringing-usage-note">穿线后暂无上场记录</text>
+    <text wx:if="{{usage.advice}}" class="stringing-usage-note stringing-advice-{{usage.advice.tone}}">系统建议 · {{usage.advice.text}}</text>
+  </view>
+</template>

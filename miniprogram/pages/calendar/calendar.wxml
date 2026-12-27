@@ -85,19 +85,21 @@
           <text class="overview-value">{{statsView.averageMinutesText}}</text>
           <text class="overview-label">平均分钟</text>
         </view>
-        <view class="overview-item">
-          <text class="overview-value">{{isExpenseVisible ? '¥' + statsView.totalCostText : '****'}}</text>
-          <view class="overview-label-row">
-            <text class="overview-label">总花费</text>
-            <text class="expense-eye" catchtap="toggleExpenseVisible">{{isExpenseVisible ? '◉' : '◎'}}</text>
+        <view class="overview-item overview-cost-item">
+          <view class="overview-value-wrap">
+            <text class="overview-value">{{isExpenseVisible ? statsView.totalCostText : '****'}}</text>
+            <text class="overview-unit">元</text>
           </view>
+          <text class="overview-label">总花费</text>
+          <button class="icon-touch-target expense-eye" hover-class="control-pressed" catchtap="toggleExpenseVisible" aria-label="{{isExpenseVisible ? '隐藏花费' : '显示花费'}}">{{isExpenseVisible ? '◉' : '◎'}}</button>
         </view>
-        <view class="overview-item">
-          <text class="overview-value">{{isExpenseVisible ? '¥' + statsView.sessionCostText : '****'}}</text>
-          <view class="overview-label-row">
-            <text class="overview-label">打球花费</text>
-            <text class="expense-eye" catchtap="toggleExpenseVisible">{{isExpenseVisible ? '◉' : '◎'}}</text>
+        <view class="overview-item overview-cost-item">
+          <view class="overview-value-wrap">
+            <text class="overview-value">{{isExpenseVisible ? statsView.sessionCostText : '****'}}</text>
+            <text class="overview-unit">元</text>
           </view>
+          <text class="overview-label">打球花费</text>
+          <button class="icon-touch-target expense-eye" hover-class="control-pressed" catchtap="toggleExpenseVisible" aria-label="{{isExpenseVisible ? '隐藏花费' : '显示花费'}}">{{isExpenseVisible ? '◉' : '◎'}}</button>
         </view>
       </view>
     </view>

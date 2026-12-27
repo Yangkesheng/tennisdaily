@@ -6,6 +6,7 @@ import { getToken, redirectToLogin } from '../../services/auth-service'
 import { getHomeSummaryRemote } from '../../services/home-api-service'
 import { getMyPrimaryRacketFromApi } from '../../services/racket-api-service'
 import { getMyPrimaryShoeFromApi } from '../../services/shoe-api-service'
+import { createStringingUsageView } from '../../utils/stringing-usage'
 
 interface RatingTrendItem {
   key: string
@@ -24,9 +25,7 @@ interface PrimaryRacketView extends Racket {
   identityText: string
   hasStringingInfo: boolean
   stringingSpecText: string
-  stringingHealthText: string
-  stringingHealthState: string
-  stringingHealthSegments: Array<{ key: number; on: boolean }>
+  stringingUsage: ReturnType<typeof createStringingUsageView>
 }
 
 interface PrimaryShoeView extends Shoe {
@@ -178,22 +177,6 @@ const getStringingSpecText = (racket: Racket) => {
   return tensionText ? `${stringName} · ${tensionText}` : stringName
 }
 
-const getStringingHealthText = (racket: Racket) => {
-  return racket.stringHealth?.display || ''
-}
-
-const getStringingHealthSegments = (racket: Racket) => {
-  const score = racket.stringHealth?.score
-  const filled = (typeof score === 'number' && !Number.isNaN(score))
-    ? Math.max(Math.min(Math.round(score / 10), 10), 0)
-    : 0
-
-  return Array.from({ length: 10 }, (_, index) => ({
-    key: index,
-    on: index < filled,
-  }))
-}
-
 const getWearSegments = (wear: ShoeWear | null | undefined) => {
   const score = wear?.score
   const filled = (typeof score === 'number' && !Number.isNaN(score))
@@ -219,9 +202,7 @@ const createPrimaryRacketView = (racket: Racket | null): PrimaryRacketView | nul
     identityText: getPrimaryRacketIdentity(racket),
     hasStringingInfo: !!stringingSpecText || !!racket.lastStringDate || racket.afterStringingUsageHours > 0,
     stringingSpecText,
-    stringingHealthText: getStringingHealthText(racket),
-    stringingHealthState: racket.stringHealth?.state || '',
-    stringingHealthSegments: getStringingHealthSegments(racket),
+    stringingUsage: createStringingUsageView(racket),
   }
 }
 
@@ -325,6 +306,7 @@ Component({
     },
   },
   methods: {
+    onStringingChartTouch() {},
     showFab() {
       if (!this.data.fabShown) {
         this.setData({ fabShown: true })

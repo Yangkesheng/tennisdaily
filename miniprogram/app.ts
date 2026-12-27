@@ -1,4 +1,5 @@
 import { CLOUD_ENV } from './services/api-config'
+import { trackAppOpen } from './services/app-analytics-service'
 
 App<IAppOption>({
   globalData: {},
@@ -12,5 +13,8 @@ App<IAppOption>({
       env: CLOUD_ENV,
       traceUser: true,
     })
+  },
+  onShow() {
+    void trackAppOpen()
   },
 })

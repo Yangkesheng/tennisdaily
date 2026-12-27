@@ -1,3 +1,4 @@
+import type { CourtLocation } from '../models/court'
 import type { MatchRank, SessionCategory, SessionDraft, SessionSubCategory, TennisSession, TennisSessionType } from '../models/session'
 import { SESSION_CATEGORY, getCategoryFromSessionType, getSessionTypeFromCategory } from '../models/session'
 
@@ -16,6 +17,7 @@ export interface ApiSession {
   matchRank: number
   matchRankLabel: string
   courtName: string
+  courtLocation: CourtLocation | null
   partner?: string
   cost: number
   racketId?: number
@@ -35,6 +37,7 @@ export interface ApiSessionPayload {
   subCategory: number
   matchRank: number
   courtName: string
+  courtLocation: CourtLocation | null
   partner: string
   cost: number
   racketId: number
@@ -104,6 +107,7 @@ export const mapApiSessionToLocal = (session: ApiSession): TennisSession => {
     durationMinutes: session.durationMinutes,
     rating: session.rating,
     courtName: session.courtName || '',
+    courtLocation: session.courtLocation || null,
     partner: session.partner || '',
     type: getSessionTypeFromCategory(category, subCategory),
     typeText: createTypeText(session, categoryText, subCategoryText),
@@ -137,6 +141,7 @@ export const mapLocalDraftToApiPayload = (draft: SessionDraft): ApiSessionPayloa
     subCategory,
     matchRank: isMatchType ? draft.matchRank : 0,
     courtName: draft.courtName,
+    courtLocation: draft.courtLocation,
     partner: draft.partner,
     cost: draft.cost,
     racketId: draft.racketId,

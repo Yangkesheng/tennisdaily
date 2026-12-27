@@ -1,3 +1,4 @@
+<import src="../../templates/stringing-usage.wxml" />
 <navigation-bar title="" back="{{false}}" color="#0d1728" background="transparent"></navigation-bar>
 <scroll-view class="page index-page" scroll-y type="list" bindscroll="onFabActivate" bindtouchstart="onFabActivate">
   <view class="hero">
@@ -28,18 +29,16 @@
         <text class="stat-label">本月</text>
       </view>
     </view>
-    <view class="stat-cell">
+    <view class="stat-cell expense-cell">
       <view class="stat-icon green"></view>
       <view class="stat-copy">
         <view class="stat-value-wrap">
           <text class="stat-value">{{isExpenseVisible ? monthExpenseText : '****'}}</text>
           <text class="stat-unit">元</text>
         </view>
-        <view class="stat-label-row">
-          <text class="stat-label">本月花费</text>
-          <text class="expense-eye" catchtap="toggleExpenseVisible">{{isExpenseVisible ? '◉' : '◎'}}</text>
-        </view>
+        <text class="stat-label">本月花费</text>
       </view>
+      <button class="icon-touch-target expense-eye" hover-class="control-pressed" catchtap="toggleExpenseVisible" aria-label="{{isExpenseVisible ? '隐藏花费' : '显示花费'}}">{{isExpenseVisible ? '◉' : '◎'}}</button>
     </view>
     <view class="stat-cell">
       <view class="stat-icon blue"></view>
@@ -78,19 +77,9 @@
             <text class="racket-metric-label">陪伴</text>
           </view>
         </view>
-        <view wx:if="{{primaryRacket.hasStringingInfo}}" class="stringing-panel health-{{primaryRacket.stringingHealthState}}">
-          <text class="stringing-spec">{{primaryRacket.stringingSpecText || '未记录'}}</text>
-          <block wx:if="{{primaryRacket.stringingHealthText}}">
-            <text class="stringing-health-text">{{primaryRacket.stringingHealthText}}</text>
-            <view class="stringing-health-segments">
-              <view
-                wx:for="{{primaryRacket.stringingHealthSegments}}"
-                wx:key="key"
-                class="stringing-health-segment {{item.on ? 'on' : ''}}"
-              ></view>
-            </view>
-          </block>
-        </view>
+        <template wx:if="{{primaryRacket.hasStringingInfo}}" is="stringingUsage"
+          data="{{specText: primaryRacket.stringingSpecText, hasStringDate: !!primaryRacket.lastStringDate, usageCount: primaryRacket.afterStringingUsageCount, usage: primaryRacket.stringingUsage}}"
+        />
         <view wx:else class="stringing-panel empty-stringing-panel">
           <text class="empty-stringing-line">暂无穿线记录</text>
         </view>
@@ -200,6 +189,7 @@
     <text wx:else class="recent-content">{{latestSessionSummary}}</text>
     <button wx:if="{{!isLoggedIn}}" class="recent-login-button" catchtap="goLogin">登录同步记录</button>
   </view>
+  <view class="index-scroll-end" aria-hidden="true"></view>
 </scroll-view>
 
 <button class="fab fab--home {{fabShown ? 'fab-shown' : ''}}" bindtap="goCreateSession">＋ 记录打球</button>

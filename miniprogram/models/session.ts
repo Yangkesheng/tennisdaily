@@ -1,3 +1,4 @@
+import type { CourtLocation } from './court'
 export type TennisSessionType = '' | 'training' | 'singles' | 'doubles' | 'singlesMatch' | 'doublesMatch'
 export type SessionCategory = number
 export type SessionSubCategory = number
@@ -103,6 +104,7 @@ export interface TennisSession {
   durationMinutes: number
   rating: number
   courtName: string
+  courtLocation: CourtLocation | null
   partner: string
   type: TennisSessionType
   typeText: string
@@ -127,6 +129,7 @@ export interface SessionDraft {
   durationMinutes: number
   rating: number
   courtName: string
+  courtLocation: CourtLocation | null
   partner: string
   type: TennisSessionType
   category: SessionCategory

@@ -1,3 +1,5 @@
+import type { CourtLocation } from './court'
+import type { StringingLines } from './tennis-string'
 export type RacketStatus = 1 | 2 | 3
 export type RacketFilter = 'using' | 'retired'
 
@@ -29,6 +31,12 @@ export interface RacketLibraryStatsBrand extends RacketBrand {
   count: number
 }
 
+export interface StringingUsageSession {
+  id: number
+  date: string
+  durationMinutes: number
+}
+
 export interface Racket {
   id: number
   libraryId?: number
@@ -55,6 +63,7 @@ export interface Racket {
   afterStringingUsageCount: number
   afterStringingUsageMinutes: number
   afterStringingUsageHours: number
+  recentStringingUsage?: StringingUsageSession[]
   stringHealth?: StringHealth
   createdAt?: string
   updatedAt?: string
@@ -79,12 +88,8 @@ export interface RacketDraft {
   lastStringCost: number
 }
 
-export const RACKET_REVIEW_PENDING = 0
-export const RACKET_REVIEW_APPROVED = 1
-export type RacketReviewStatus = typeof RACKET_REVIEW_PENDING | typeof RACKET_REVIEW_APPROVED
 
 export interface RacketLibraryItem {
-  isReviewed: RacketReviewStatus
   id: number
   brandId: number
   brand: string
@@ -122,6 +127,8 @@ export interface RacketLibraryGroup {
 }
 
 export interface StringingRecord {
+  storeLocation: CourtLocation | null
+  lines: StringingLines | null
   id: number
   racketId: number
   stringName: string
@@ -130,6 +137,7 @@ export interface StringingRecord {
   horizontalTension: number
   cost: number
   stringDate: string
+  usageMinutes: number
   createdAt?: string
   updatedAt?: string
 }

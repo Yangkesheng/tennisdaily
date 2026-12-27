@@ -18,6 +18,38 @@ button::after {
   border: 0;
 }
 
+.icon-touch-target {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 88rpx;
+  height: 88rpx;
+  color: #425047;
+}
+
+.expense-eye {
+  font-size: 24rpx;
+  font-weight: 700;
+}
+
+.control-pressed {
+  opacity: 0.65;
+}
+
+.secondary-copy {
+  color: #526057;
+  font-size: 24rpx;
+}
+
+.row-chevron {
+  flex: none;
+  color: #526057;
+  font-size: 36rpx;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .page {
   min-height: 100vh;
   box-sizing: border-box;

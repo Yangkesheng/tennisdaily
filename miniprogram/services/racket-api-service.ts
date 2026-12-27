@@ -1,4 +1,6 @@
-import type { CreateRacketLibraryPayload, CreateRacketLibraryResult, Racket, RacketDraft, RacketLibraryGroup, RacketLibraryItem, RacketLibraryStatsBrand, RacketReviewStatus, RacketSeries, StringHealth, StringingRecord } from '../models/racket'
+import type { CourtLocation } from '../models/court'
+import type { StringingLines, StringingChoicePayload } from '../models/tennis-string'
+import type { CreateRacketLibraryPayload, CreateRacketLibraryResult, Racket, RacketDraft, RacketLibraryGroup, RacketLibraryItem, RacketLibraryStatsBrand, RacketSeries, StringHealth, StringingRecord, StringingUsageSession } from '../models/racket'
 import { ensureLogin } from './auth-service'
 import { request } from './request'
 
@@ -32,6 +34,7 @@ interface ApiRacket {
   afterStringingUsageCount?: number
   afterStringingUsageMinutes?: number
   afterStringingUsageHours?: number
+  recentStringingUsage?: StringingUsageSession[]
   stringHealth?: ApiStringHealth
   createdAt?: string
   updatedAt?: string
@@ -56,20 +59,27 @@ interface ApiRacketStats {
 
 interface ApiRacketDetail {
   racket: ApiRacket
-  stringingRecords: ApiStringingRecord[]
+  stringingRecords: ApiStringingRecordWithUsage[]
+  stringingUsageSessions: StringingUsageSession[]
 }
 
 interface ApiStringingRecord {
+  storeLocation: CourtLocation | null
+  lines: StringingLines | null
   id: number
   racketId: number
   stringName: string
-  storeName?: string
+  storeName: string
   verticalTension?: number
   horizontalTension?: number
   cost: number
   stringDate: string
   createdAt?: string
   updatedAt?: string
+}
+
+interface ApiStringingRecordWithUsage extends ApiStringingRecord {
+  usageMinutes: number
 }
 
 interface ApiRacketLibraryStatsSeries {
@@ -92,7 +102,6 @@ interface ApiRacketSeries {
 }
 
 export interface ApiRacketLibraryItem {
-  isReviewed: RacketReviewStatus
   id: number
   brandId?: number
   brand?: string
@@ -172,22 +181,26 @@ const mapApiRacket = (racket: ApiRacket): Racket => {
     afterStringingUsageCount: racket.afterStringingUsageCount || 0,
     afterStringingUsageMinutes: racket.afterStringingUsageMinutes || 0,
     afterStringingUsageHours: racket.afterStringingUsageHours || 0,
+    recentStringingUsage: racket.recentStringingUsage,
     stringHealth: mapApiStringHealth(racket.stringHealth),
     createdAt: racket.createdAt,
     updatedAt: racket.updatedAt,
   }
 }
 
-const mapApiStringingRecord = (record: ApiStringingRecord): StringingRecord => {
+const mapApiStringingRecord = (record: ApiStringingRecordWithUsage): StringingRecord => {
   return {
     id: record.id,
     racketId: record.racketId,
+    lines: record.lines,
     stringName: record.stringName,
     storeName: record.storeName || '',
+    storeLocation: record.storeLocation,
     verticalTension: record.verticalTension || 0,
     horizontalTension: record.horizontalTension || 0,
     cost: record.cost || 0,
     stringDate: record.stringDate || '',
+    usageMinutes: record.usageMinutes,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
   }
@@ -218,7 +231,6 @@ const mapDraftToPayload = (draft: RacketDraft): ApiRacketPayload => {
 const mapApiLibraryItem = (item: ApiRacketLibraryItem, group?: ApiRacketLibraryGroup): RacketLibraryItem => {
   return {
     id: item.id,
-    isReviewed: item.isReviewed,
     brandId: item.brandId || group?.brandId || 0,
     brand: item.brand || group?.brand || '',
     seriesId: item.seriesId || 0,
@@ -267,10 +279,10 @@ export const createRacketFromApi = async (draft: RacketDraft): Promise<Racket> =
   return mapApiRacket(racket)
 }
 
-export const getRacketLibraryStatsFromApi = async (isReviewed?: RacketReviewStatus): Promise<RacketLibraryStatsBrand[]> => {
+export const getRacketLibraryStatsFromApi = async (): Promise<RacketLibraryStatsBrand[]> => {
   await ensureLogin()
   const stats = await request<ApiRacketLibraryStatsBrand[]>({
-    url: `/api/racket-library/stats${isReviewed === undefined ? '' : `?isReviewed=${isReviewed}`}`,
+    url: '/api/racket-library/stats',
   })
 
   return stats.map((brand) => ({
@@ -287,12 +299,11 @@ export const getRacketLibraryStatsFromApi = async (isReviewed?: RacketReviewStat
   }))
 }
 
-export const listRacketLibraryFromApi = async (brandId?: number, seriesId?: number, isReviewed?: RacketReviewStatus): Promise<RacketLibraryGroup[]> => {
+export const listRacketLibraryFromApi = async (brandId?: number, seriesId?: number): Promise<RacketLibraryGroup[]> => {
   await ensureLogin()
   const params = [
     brandId ? `brandId=${brandId}` : '',
     seriesId ? `seriesId=${seriesId}` : '',
-    isReviewed === undefined ? '' : `isReviewed=${isReviewed}`,
   ].filter(Boolean)
   const groups = await request<ApiRacketLibraryGroup[]>({
     url: `/api/racket-library${params.length ? `?${params.join('&')}` : ''}`,
@@ -301,8 +312,8 @@ export const listRacketLibraryFromApi = async (brandId?: number, seriesId?: numb
   return mapLibraryGroups(groups)
 }
 
-export const listRacketLibraryItemsFromApi = async (brandId: number, seriesId?: number, isReviewed?: RacketReviewStatus): Promise<RacketLibraryItem[]> => {
-  const groups = await listRacketLibraryFromApi(brandId, seriesId, isReviewed)
+export const listRacketLibraryItemsFromApi = async (brandId: number, seriesId?: number): Promise<RacketLibraryItem[]> => {
+  const groups = await listRacketLibraryFromApi(brandId, seriesId)
 
   return groups.reduce<RacketLibraryItem[]>((items, group) => items.concat(group.items), [])
 }
@@ -337,7 +348,7 @@ export const createRacketLibraryItemsFromApi = async (payload: CreateRacketLibra
   }
 }
 
-export const getRacketDetailFromApi = async (id: number): Promise<{ racket: Racket; stringingRecords: StringingRecord[] }> => {
+export const getRacketDetailFromApi = async (id: number): Promise<{ racket: Racket; stringingRecords: StringingRecord[]; stringingUsageSessions: StringingUsageSession[] }> => {
   await ensureLogin()
   const detail = await request<ApiRacketDetail>({
     url: `/api/rackets/${id}`,
@@ -346,6 +357,7 @@ export const getRacketDetailFromApi = async (id: number): Promise<{ racket: Rack
   return {
     racket: mapApiRacket(detail.racket),
     stringingRecords: detail.stringingRecords.map(mapApiStringingRecord),
+    stringingUsageSessions: detail.stringingUsageSessions,
   }
 }
 
@@ -403,7 +415,8 @@ export const retireRacketFromApi = async (id: number): Promise<void> => {
 }
 
 export interface StringingRecordPayload {
-  stringName: string
+  storeLocation: CourtLocation | null
+  lines: { main: StringingChoicePayload; cross: StringingChoicePayload }
   storeName?: string
   verticalTension: number
   horizontalTension: number
@@ -440,7 +453,8 @@ export const deleteStringingRecordFromApi = async (racketId: number, recordId: n
   })
 }
 
-export const reviewRacketLibraryFromApi = async (id: number, isReviewed: RacketReviewStatus): Promise<void> => {
-  await ensureLogin()
-  await request<ApiRacketLibraryItem>({ url: `/api/admin/racket-library/${id}/review`, method: 'PUT', data: { isReviewed } })
-}
+
+export const getLatestStringingFromApi = (racketId: number) => request<ApiStringingRecord | null>({ url: `/api/rackets/${racketId}/stringing-records/latest` })
+
+export interface StringingStore { storeName: string; storeLocation: CourtLocation | null }
+export const getRecentStringingStoresFromApi = () => request<StringingStore[]>({ url: '/api/stringing-stores/recent' })

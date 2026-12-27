@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "选择球场",
+  "navigationStyle": "default",
+  "renderer": "webview",
+  "disableScroll": true
+}

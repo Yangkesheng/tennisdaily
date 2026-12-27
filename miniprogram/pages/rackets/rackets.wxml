@@ -1,3 +1,4 @@
+<import src="../../templates/stringing-usage.wxml" />
 <navigation-bar title="我的球拍" back="{{true}}" color="#05070c" background="transparent"></navigation-bar>
 <scroll-view class="page rackets-page" scroll-y type="list" bindscroll="onFabActivate" bindtouchstart="onFabActivate">
   <view wx:if="{{visibleRackets.length}}" class="racket-list">
@@ -20,7 +21,6 @@
             <text wx:if="{{item.brand}}" class="brand-tag">{{item.brand}}</text>
             <text class="racket-title">{{item.name}}</text>
           </view>
-          <text class="stringing-line">{{item.stringingText}}</text>
           <view class="usage-grid compact">
             <view class="usage-cell">
               <text class="usage-value">{{item.usageCount}}</text>
@@ -31,6 +31,9 @@
               <text class="usage-label">累计时间</text>
             </view>
           </view>
+          <template wx:if="{{item.lastStringDate || item.stringingText}}" is="stringingUsage"
+            data="{{specText: item.stringingText, hasStringDate: !!item.lastStringDate, usageCount: item.afterStringingUsageCount, usage: item.stringingUsage}}"
+          />
         </view>
       </view>
     </view>

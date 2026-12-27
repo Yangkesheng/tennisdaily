@@ -53,6 +53,7 @@ export const createDefaultSessionDraft = (): SessionDraft => {
     durationMinutes: 120,
     rating: 3,
     courtName: '',
+    courtLocation: null,
     partner: '',
     type: 'doubles',
     category: SESSION_CATEGORY.daily,

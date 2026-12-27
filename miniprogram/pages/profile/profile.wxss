@@ -1,9 +1,24 @@
 .profile-page {
+  --profile-login-avatar-bg: #285aa6;
+  --profile-login-avatar-bg-pressed: #204c8f;
+  --profile-login-avatar-ink: #fbfcff;
+  --profile-login-avatar-ring: rgba(255, 255, 255, 0.84);
+  --profile-login-avatar-shadow: 0 14rpx 32rpx rgba(40, 90, 166, 0.28);
   min-height: 100vh;
   padding: 34rpx 28rpx calc(56rpx + env(safe-area-inset-bottom));
   background: linear-gradient(45deg, #f5efe6 0%, #eed6ca 50%, #e2bda9 100%);
   box-sizing: border-box;
   color: #05070c;
+}
+
+@media (prefers-color-scheme: dark) {
+  .profile-page {
+    --profile-login-avatar-bg: #b4d0ff;
+    --profile-login-avatar-bg-pressed: #9bc0fb;
+    --profile-login-avatar-ink: #162942;
+    --profile-login-avatar-ring: rgba(246, 235, 227, 0.28);
+    --profile-login-avatar-shadow: 0 14rpx 32rpx rgba(0, 0, 0, 0.34);
+  }
 }
 
 .profile-header {
@@ -16,9 +31,19 @@
   padding: 38rpx 30rpx 34rpx;
 }
 
+.profile-header--guest {
+  padding: 44rpx 30rpx 40rpx;
+}
+
+.profile-header-pressed {
+  opacity: 0.82;
+}
+
 .avatar-button {
   display: flex;
   width: 128rpx;
+  min-width: 0;
+  max-width: none;
   height: 128rpx;
   margin: 0;
   padding: 0;
@@ -32,12 +57,64 @@
   line-height: 1;
 }
 
+.profile-page .avatar-button--login {
+  width: 144rpx;
+  min-width: 0;
+  max-width: none;
+  height: 144rpx;
+}
+
 .avatar-button::after {
   border: 0;
 }
 
+.avatar-button-pressed,
 .avatar-button:active {
   opacity: 0.72;
+}
+
+.avatar-button--login.avatar-button-pressed,
+.avatar-button--login:active {
+  opacity: 1;
+}
+
+.avatar-login {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4rpx;
+  width: 144rpx;
+  height: 144rpx;
+  border: 4rpx solid var(--profile-login-avatar-ring);
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: var(--profile-login-avatar-bg);
+  color: var(--profile-login-avatar-ink);
+  box-shadow: var(--profile-login-avatar-shadow);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.16s ease, opacity 0.16s ease;
+}
+
+.avatar-button--login.avatar-button-pressed .avatar-login,
+.avatar-button--login:active .avatar-login {
+  background: var(--profile-login-avatar-bg-pressed);
+  transform: scale(0.95);
+}
+
+.avatar-login-line {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 2rpx;
+  text-align: center;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-login {
+    transition: none;
+  }
 }
 
 .avatar-image,
@@ -217,12 +294,20 @@
   font-weight: 600;
 }
 
-.expense-eye {
-  flex: none;
-  margin-left: 10rpx;
-  color: rgba(13, 23, 40, 0.42);
-  font-size: 24rpx;
-  font-weight: 800;
+/* 显隐按钮靠近标签，给金额和单位留出完整一行。 */
+.expense-cell {
+  position: relative;
+}
+
+.expense-cell .expense-eye {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 88rpx;
+  min-width: 0;
+  height: 88rpx;
+  margin: 0;
+  padding: 0;
 }
 
 .gear-total {
@@ -337,20 +422,6 @@
   font-weight: 800;
 }
 
-.gear-sub {
-  color: rgba(13, 23, 40, 0.52);
-  font-size: 22rpx;
-  font-weight: 600;
-}
-
-.gear-arrow {
-  flex: none;
-  color: rgba(13, 23, 40, 0.42);
-  font-size: 36rpx;
-  font-weight: 700;
-  line-height: 1;
-}
-
 .menu-row {
   display: flex;
   align-items: center;
@@ -405,18 +476,4 @@
   color: #05070c;
   font-size: 28rpx;
   font-weight: 800;
-}
-
-.menu-sub {
-  color: rgba(13, 23, 40, 0.48);
-  font-size: 22rpx;
-  font-weight: 600;
-}
-
-.menu-arrow {
-  flex: none;
-  color: rgba(13, 23, 40, 0.42);
-  font-size: 36rpx;
-  font-weight: 700;
-  line-height: 1;
 }

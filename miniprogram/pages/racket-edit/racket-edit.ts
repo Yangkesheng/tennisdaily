@@ -167,6 +167,7 @@ Component({
       wx.previewImage({
         urls: [imageUrl],
         current: imageUrl,
+        showmenu: false,
       })
     },
     onNameInput(event: InputEvent) {

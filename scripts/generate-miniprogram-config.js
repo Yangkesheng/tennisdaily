@@ -33,7 +33,22 @@ const readScalar = (content, section, key, fallback) => {
   return fallback
 }
 
-const yamlContent = fs.readFileSync(yamlPath, 'utf8')
+const mode = process.argv[2]
+if (process.argv.length > 3 || (mode && !['dev', 'cloud'].includes(mode))) {
+  console.error('Usage: node scripts/generate-miniprogram-config.js [dev|cloud]')
+  process.exit(1)
+}
+
+let yamlContent = fs.readFileSync(yamlPath, 'utf8')
+if (mode) {
+  const cloudFlag = /^(\s+useCloudContainer:)\s*(true|false)\s*$/m
+  if (!cloudFlag.test(yamlContent)) {
+    console.error('Missing or invalid api.useCloudContainer in app-config.yaml')
+    process.exit(1)
+  }
+  yamlContent = yamlContent.replace(cloudFlag, `$1 ${mode === 'cloud'}`)
+  fs.writeFileSync(yamlPath, yamlContent)
+}
 const apiBaseUrl = readScalar(yamlContent, 'api', 'baseUrl', 'http://localhost:8081')
 const useCloudContainer = readScalar(yamlContent, 'api', 'useCloudContainer', 'false') === 'true'
 const cloudEnv = readScalar(yamlContent, 'api', 'cloudEnv', '')
@@ -47,3 +62,8 @@ const output = `// This file is generated from miniprogram/app-config.yaml. Do n
 
 fs.writeFileSync(outputPath, output)
 console.log(`Generated ${path.relative(rootDir, outputPath)} from ${path.relative(rootDir, yamlPath)}`)
+if (mode) {
+  console.log(mode === 'dev'
+    ? `API switched to local: ${apiBaseUrl}`
+    : `API switched to Tencent Cloud: ${cloudEnv} / ${cloudService}`)
+}

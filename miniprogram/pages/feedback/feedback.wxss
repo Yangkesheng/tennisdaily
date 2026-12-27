@@ -63,13 +63,6 @@
   box-sizing: border-box;
 }
 
-.contact-input {
-  width: 100%;
-  color: #05070c;
-  font-size: 30rpx;
-  box-sizing: border-box;
-}
-
 .textarea-placeholder {
   color: rgba(13, 23, 40, 0.32);
 }
@@ -83,12 +76,11 @@
   text-align: right;
 }
 
-.contact-tip {
+.privacy-tip {
   display: block;
-  margin-top: 12rpx;
-  color: rgba(13, 23, 40, 0.42);
-  font-size: 22rpx;
-  font-weight: 600;
+  color: rgba(13, 23, 40, 0.65);
+  font-size: 24rpx;
+  line-height: 1.5;
 }
 
 .bottom-action-area {

@@ -29,6 +29,7 @@ interface StartDateChangeEvent {
 }
 
 interface UserProfileData {
+  isLoadingProfile: boolean
   isSavingAvatar: boolean
   isSavingNickname: boolean
   isSavingSignature: boolean
@@ -90,6 +91,7 @@ const isCloudFileId = (value: string) => value.startsWith('cloud://')
 
 Page({
   data: {
+    isLoadingProfile: true,
     isSavingAvatar: false,
     isSavingNickname: false,
     isSavingSignature: false,
@@ -124,6 +126,10 @@ Page({
     }
 
     const seq = ++this.refreshSeq
+    if (!this.data.user) {
+      this.setData({ isLoadingProfile: true })
+    }
+
     try {
       const [user, settings] = await Promise.all([
         getCurrentUserFromApi(),
@@ -148,10 +154,16 @@ Page({
         user,
       })
     } catch (error) {
-      wx.showToast({
-        title: error instanceof Error ? error.message : '个人信息加载失败',
-        icon: 'none',
-      })
+      if (seq === this.refreshSeq && this.data.user) {
+        wx.showToast({
+          title: error instanceof Error ? error.message : '个人信息加载失败',
+          icon: 'none',
+        })
+      }
+    } finally {
+      if (seq === this.refreshSeq && this.data.isLoadingProfile) {
+        this.setData({ isLoadingProfile: false })
+      }
     }
   },
   openNicknameEditor() {

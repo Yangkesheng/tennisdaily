@@ -8,29 +8,66 @@
 
 .list-header {
   display: flex;
-  align-items: center;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 16rpx;
   margin: 18rpx 0 24rpx;
 }
 
-.list-header text {
+.list-header-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.list-title {
+  display: block;
+  height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   font-size: 42rpx;
   font-weight: 700;
+  line-height: 44px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.header-settings-icon {
+.list-subtitle {
   display: block;
-  padding: 20rpx;
+  margin-top: 8rpx;
+}
+
+.icon-touch-target.header-settings-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  margin: 0;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: #425047;
-  font-size: 64rpx;
-  line-height: 1;
+  font-size: 42rpx;
+  line-height: 44px;
+  box-sizing: border-box;
 }
 
-.header-settings-hover {
-  opacity: 0.72;
+.list-scroll-end {
+  height: 148rpx;
 }
 
-.list-header button,
 .empty-panel button {
   width: 76rpx;
   height: 76rpx;

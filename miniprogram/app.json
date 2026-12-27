@@ -18,7 +18,9 @@
     "pages/shoe-edit/shoe-edit",
     "pages/admin-shoe-edit/admin-shoe-edit",
     "pages/admin-racket-edit/admin-racket-edit",
+    "pages/admin-analytics/admin-analytics",
     "pages/session-edit/session-edit",
+    "pages/court-map/court-map",
     "pages/session-list/session-list",
     "pages/privacy/privacy",
     "pages/feedback/feedback",
@@ -51,6 +53,13 @@
         "text": "我的"
       }
     ]
+  },
+  "requiredPrivateInfos": [
+    "chooseLocation"
+  ],
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于在地图中搜索和选择打球场地"
+    }
   }
-
 }

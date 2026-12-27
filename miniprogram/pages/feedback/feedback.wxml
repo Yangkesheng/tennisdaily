@@ -20,21 +20,7 @@
         />
         <text class="word-count">{{content.length}}/1000</text>
       </view>
-
-      <view class="input-card">
-        <text class="input-label">联系方式（选填）</text>
-        <input
-          class="contact-input"
-          type="text"
-          value="{{contact}}"
-          placeholder="微信号、手机号或邮箱"
-          placeholder-class="textarea-placeholder"
-          maxlength="100"
-          bindinput="onContactInput"
-          bindblur="syncContactValue"
-        />
-        <text class="contact-tip">方便我们回复你的反馈</text>
-      </view>
+      <text class="privacy-tip">请勿在反馈中填写微信号、手机号、邮箱、密码等个人信息。</text>
     </view>
   </scroll-view>
 

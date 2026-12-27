@@ -14,12 +14,28 @@
       <view class="card-head">
         <text class="card-title">记录偏好</text>
       </view>
-      <view class="setting-row" bindtap="openCourtEditor">
+      <view class="court-preference">
+        <text class="setting-label">默认球场</text>
+        <button class="court-selection" bindtap="openCourtEditor" loading="{{choosingLocation}}" disabled="{{choosingLocation || isSavingCourt}}" hover-class="court-selection-pressed" aria-label="在地图中选择默认球场">
+          <view class="court-selection-copy">
+            <text class="court-selection-name {{!defaultCourtName ? 'court-selection-empty' : ''}}">{{defaultCourtName || '选择球场'}}</text>
+            <text wx:if="{{defaultCourtLocation.address}}" class="court-selection-address">{{defaultCourtLocation.address}}</text>
+            <text wx:elif="{{!defaultCourtName}}" class="court-selection-address">从地图搜索并选择打球场地</text>
+          </view>
+          <text class="setting-arrow">›</text>
+        </button>
+        <text class="court-selection-hint">{{defaultCourtName ? '点击球场可在地图中重新选择' : '选择后保存球场名称与地址'}}</text>
+      </view>
+      <view class="setting-row" bindtap="openTypeEditor">
         <view class="setting-copy">
-          <text class="setting-label">默认球场</text>
+          <text class="setting-label">默认类型</text>
           <text class="setting-sub">新增记录时自动带入</text>
+          <view wx:if="{{configStatus === 'error'}}" class="setting-inline-error" catchtap="retrySessionConfig">
+            <text class="setting-inline-error-text">类型配置加载失败</text>
+            <text class="setting-inline-retry">重试</text>
+          </view>
         </view>
-        <text class="setting-value">{{defaultCourtName || '未设置'}}</text>
+        <text class="setting-value setting-value-wrap">{{defaultTypeText}}</text>
         <text class="setting-arrow">›</text>
       </view>
       <view class="setting-row" bindtap="openDurationEditor">
@@ -28,6 +44,14 @@
           <text class="setting-sub">新增记录时自动带入</text>
         </view>
         <text class="setting-value">{{defaultDurationText}}</text>
+        <text class="setting-arrow">›</text>
+      </view>
+      <view class="setting-row" bindtap="openCostEditor">
+        <view class="setting-copy">
+          <text class="setting-label">默认花费</text>
+          <text class="setting-sub">新增记录时自动带入</text>
+        </view>
+        <text class="setting-value">{{defaultCostText}}</text>
         <text class="setting-arrow">›</text>
       </view>
     </view>
@@ -40,18 +64,16 @@
       <text class="settings-popup-title">默认球场</text>
       <text class="settings-popup-close" bindtap="closeCourtEditor">×</text>
     </view>
-    <text class="settings-popup-desc">新增记录时会自动带入这个球场，留空则每次手动填写。</text>
-    <input
-      class="settings-popup-input"
-      type="text"
-      value="{{courtDraft}}"
-      placeholder="比如：奥森网球场"
-      maxlength="20"
-      bindinput="onCourtInput"
-      bindblur="syncCourtValue"
-      bindconfirm="syncCourtValue"
-    />
-    <button class="save-button" bindtap="saveCourt" loading="{{isSavingCourt}}" disabled="{{isSavingCourt}}">保存</button>
+    <text class="settings-popup-desc">确认地图中选择的球场，保存后生效。</text>
+    <view class="court-selected-preview">
+      <text class="court-selection-name">{{courtDraft || '未选择球场'}}</text>
+      <text wx:if="{{courtLocationDraft.address}}" class="court-selection-address">{{courtLocationDraft.address}}</text>
+    </view>
+    <view class="court-setting-actions">
+      <button class="court-map-button" bindtap="chooseSettingsCourt" loading="{{choosingLocation}}" disabled="{{isSavingCourt || choosingLocation}}">重新选择</button>
+      <button class="court-clear-button" bindtap="clearCourtDraft" disabled="{{isSavingCourt || choosingLocation}}">清空</button>
+    </view>
+    <button class="save-button" bindtap="saveCourt" loading="{{isSavingCourt}}" disabled="{{isSavingCourt || choosingLocation}}">保存</button>
   </view>
 </view>
 
@@ -80,5 +102,71 @@
       bindinput="onDurationInput"
     />
     <button class="save-button" bindtap="saveDuration" loading="{{isSavingDuration}}" disabled="{{isSavingDuration}}">保存</button>
+  </view>
+</view>
+
+<view wx:if="{{showTypeEditor}}" class="settings-popup-mask" bindtap="closeTypeEditor">
+  <view class="settings-popup" catchtap="noop">
+    <view class="settings-popup-header">
+      <text class="settings-popup-title">默认类型</text>
+      <text class="settings-popup-close" bindtap="closeTypeEditor">×</text>
+    </view>
+    <text class="settings-popup-desc">新增记录时会自动带入，先选类型再选具体类型，默认使用 日常球局 · 双打。</text>
+    <text class="settings-popup-section">类型</text>
+    <view class="type-choice-row">
+      <button
+        wx:for="{{categoryOptions}}"
+        wx:key="value"
+        class="type-choice {{typeDraftCategory === item.value ? 'active' : ''}}"
+        data-category="{{item.value}}"
+        bindtap="selectTypeDraftCategory"
+        disabled="{{isSavingType}}"
+      >{{item.label}}</button>
+    </view>
+    <text class="settings-popup-section">具体类型</text>
+    <view class="type-choice-row">
+      <button
+        wx:for="{{typeDraftSubOptions}}"
+        wx:key="value"
+        class="type-choice {{typeDraftSubCategory === item.value ? 'active' : ''}}"
+        data-sub-category="{{item.value}}"
+        bindtap="selectTypeDraftSubCategory"
+        disabled="{{isSavingType}}"
+      >{{item.label}}</button>
+      <text wx:if="{{!typeDraftSubOptions.length}}" class="type-choice-empty">请先选择类型</text>
+    </view>
+    <button class="save-button" bindtap="saveType" loading="{{isSavingType}}" disabled="{{isSavingType}}">保存</button>
+  </view>
+</view>
+
+<view wx:if="{{showCostEditor}}" class="settings-popup-mask" bindtap="closeCostEditor">
+  <view class="settings-popup" catchtap="noop">
+    <view class="settings-popup-header">
+      <text class="settings-popup-title">默认花费</text>
+      <text class="settings-popup-close" bindtap="closeCostEditor">×</text>
+    </view>
+    <text class="settings-popup-desc">新增记录时会自动带入，保存 0 或留空即使用默认 0 元。</text>
+    <view class="duration-preset-row">
+      <button
+        wx:for="{{[50, 80, 100, 150]}}"
+        wx:key="*this"
+        class="duration-preset {{costDraft === '' + item ? 'active' : ''}}"
+        data-amount="{{item}}"
+        bindtap="selectCostPreset"
+        disabled="{{isSavingCost}}"
+      >{{item}} 元</button>
+    </view>
+    <view class="cost-input-row">
+      <input
+        class="cost-input"
+        type="digit"
+        value="{{costDraft}}"
+        placeholder="自定义金额（0~9999.99）"
+        bindinput="onCostInput"
+        disabled="{{isSavingCost}}"
+      />
+      <text class="cost-input-unit">元</text>
+    </view>
+    <button class="save-button" bindtap="saveCost" loading="{{isSavingCost}}" disabled="{{isSavingCost}}">保存</button>
   </view>
 </view>

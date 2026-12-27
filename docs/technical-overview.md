@@ -1,5 +1,14 @@
 # 网球日记小程序技术文档
 
+## API 环境切换
+
+在 TennisDay 根目录或 `tennisdaily/` 目录执行：
+
+- `make dev`：通过 `wx.request` 连接本地 API，地址取自 `miniprogram/app-config.yaml` 的 `api.baseUrl`（当前为 `http://localhost:8081`）。本地后端需自行启动。
+- `make cloud`：通过 `wx.cloud.callContainer` 连接配置中的腾讯云环境 `prod-d6gkg1meqce4aaa7e`、服务 `cprod`。
+
+命令会保存 YAML 中的 `api.useCloudContainer` 并重新生成 `services/api-config.ts`。之后运行 `npm run generate:config` 会保留选择的环境。切换后在微信开发者工具重新编译；本地 HTTP 调试需开启“不校验合法域名”，真机访问需将 `api.baseUrl` 改为手机可访问的电脑局域网地址。两套后端的登录态可能不同，切换后如提示登录过期，重新登录即可。
+
 > 本文档用于说明当前小程序的产品定位、技术架构、主要功能、核心数据模型和代码结构。可直接复制到飞书文档作为项目技术说明。
 
 ---
@@ -938,3 +947,69 @@ pages -> services -> wx storage
 ```
 
 这对 MVP 很合适。后续如果接入 Go 后端，推荐继续保持 service 层作为数据访问边界，将本地存储替换或扩展为远程 API，同步能力逐步增强，避免破坏现有快速记录体验。
+
+
+### 球线选择基础组件（2026-10-21）
+
+`components/string-picker` 接收 visible 和 recent，发出 select（TennisStringSelection）与 close。调用方负责回填目标侧及关闭。搜索统一走 string-library-api-service/request；关闭、输入变化使旧请求失效。当前尚未挂载穿线页，等待保存协议兼容策略确认。
+
+
+### 结构化穿线接入（2026-10-21）
+
+stringing-edit 已挂载 string-picker，并通过 service 查询最近使用与当前球拍上次配置。选择仅回填内存草稿，保存通过 toStringingChoice 转为 main/cross 请求；不再提交旧 stringName。编辑从后端读取完整结构；历史文本作为手动名称，不自动匹配库。show 只首次初始化，补线径以 stringId 筛选现有型号，无需重搜。新建时上次配置必须手动点用，下架项转换成手动名称需要用户确认。更多颜色信息仅保留在快照，当前表单未添加颜色编辑。
+
+
+### 选线弹层视觉与键盘布局
+
+弹层固定标题/搜索/筛选及底部手动入口，中间flex滚动列表。最近使用横向排列，在品牌或搜索筛选时隐藏；列表按品牌小字、型号主字及线径标签分层，线径使用仅供展示的diameterText，不改变数值提交。手动填写无关键词时聚焦原搜索框，搜索清空后重新加载。键盘高度事件控制弹层可用高度与底部位置；关闭/选中时收起键盘。使用组件局部颜色tokens及系统深色媒体查询，不引入第三方UI依赖。
+
+
+## 2026-10-27 场地与位置
+
+- `models/court.ts` 定义位置快照、去重比较和自动带入优先级，地图调用封装于 `services/location-service.ts`，推荐调用位于 `session-api-service.ts`。
+- 新增记录默认设置优先，无默认时沿用最近一次场地；最多 3 个其他最近使用推荐。自动带入一次，用户手填/清空/选点后不被晚请求覆盖。
+- 路由只在 onLoad 初始化；onShow 不重建记录草稿。编辑详情尚未就绪不能保存，地图选择期间禁止保存，保存期间禁止更改场地。
+- 默认球场分已保存值和确认草稿；地图返回不刷新覆盖草稿，失败保留草稿供重试。手动修改名称清除旧位置。
+- 位置只随明确保存写后端；通用 request 不打印响应体和解析失败原文。权限配置包含 chooseLocation；发布前仍需微信后台资格与隐私声明配置。
+- 验证：`npm run typecheck`；`node scripts/test-court-selection.cjs`。详细设计见仓库根目录 `docs/map-court-selection-design.md`。
+
+
+## 2026-10-29 最近三次打球记录地图选场
+
+- 新增记录、编辑记录和设置默认球场的地图入口统一接入历史选场页。
+- 复用 `GET /api/sessions?page=1&pageSize=3`，先取最近三条不同记录，再过滤无坐标或无效位置；同名、同地址和同坐标球场合并，不从更早记录补齐。
+- 有位置时使用 WebView 地图页显示标记，点击标记或列表后确认选择；搜索其他球场仍调用 `wx.chooseLocation`。无可展示位置直接打开微信选场；历史加载失败提示后仍可选场。
+- 数据仅通过 EventChannel 在页面间传递，不写本地缓存、不自动保存；返回取消保留原值。仅展示历史坐标，不主动获取用户当前定位。
+- 不新增或修改 API、数据库与兼容字段。检查：TypeScript 类型检查及球场选择脚本；地图视觉和平台权限需微信开发者工具及真机验收。
+
+
+## 2026-10-30 场地下方最近场所胶囊
+
+- 记录表单场地下方显示最近使用的最多三个不同场所，使用低对比度胶囊，点击直接回填名称和位置；无候选隐藏整行。
+- 复用最近球场推荐接口，按最近使用顺序去重，排除设置中的默认球场，不再自动应用默认球场（仍可沿用最近记录球场）；默认设置功能本身保留。
+- 弹层最近使用列表使用同一组候选。设置与推荐都加载完成后才显示胶囊，避免默认场所短暂出现。
+- 无接口、数据库变更；已通过 `npm run typecheck`、`node scripts/test-court-selection.cjs`。微信真机视觉效果待验收。
+
+
+## 2026-10-30 场地入口直接搜索地图
+
+- 记录表单点击场地后直接调用微信选点接口，不经过选择球场弹层或历史地图页；最近场所胶囊仍可直接回填。
+- 地图取消保留原场地，调用中防重复点击及保存。设置页选场流程保持原有行为。
+- 检查：`npm run typecheck`、`node scripts/test-court-selection.cjs`。
+
+
+## 2026-10-30 设置页球场布局整理
+
+- 默认球场采用纵向名称和地址布局，整体点击打开微信地图，说明置于选择区下方；默认时长以分隔线独立。
+- 仅支持地图选择，移除手动填写入口、编辑输入框和对应处理方法。选择结果在弹层只读展示，保留重新选择、清空和保存，失败保留待保存状态。
+- 修正默认球场自动带入的过时提示，无 API 和数据库变化。检查：TypeScript 类型检查及球场选择测试。
+
+
+## 2026-10-30 穿线地点地图搜索
+
+- 默认空，点击直接微信地图选点；沿用球线配置不复制地点。最近三个不同有效地点按当前用户全部球拍的穿线时间倒序推荐，单行等宽弱化胶囊，无候选隐藏。
+- model/repository/service/handler/路由、前端 racket service/stringing-edit 增加地点读写；非空地点必须有完整坐标，不兼容历史、不补数据。
+- API 新增 storeLocation 及 GET /api/stringing-stores/recent；数据库迁移030尚未执行。
+- 检查：gofmt、go test ./...、npm run typecheck、test-stringing-selection.cjs、test-court-selection.cjs；数据库和真机地图联调待验收。
+
+同意隐私指引后，onShow 及登录成功调用 trackAppOpen，已登录直接 identify，匿名调用 app-open。看板日均排除今天和未采集日期。

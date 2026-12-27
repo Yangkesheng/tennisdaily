@@ -1,0 +1,80 @@
+<view wx:if="{{visible}}" class="picker-layer">
+  <view class="picker-mask" bindtap="close" catchtouchmove="swallow"></view>
+  <view class="picker-sheet {{keyboardHeight ? 'is-typing' : ''}}" catchtap="swallow" style="height: calc({{keyboardHeight ? '100vh' : '80vh'}} - {{keyboardHeight ? keyboardHeight + 24 : 0}}px); margin-bottom: {{keyboardHeight}}px;">
+    <view class="sheet-handle"></view>
+    <view class="picker-header">
+      <view class="picker-heading"><text class="picker-title">选择球线</text><text class="picker-description">点选型号或线径，直接填入</text></view>
+      <view class="picker-close" role="button" aria-label="关闭选线" hover-class="control-pressed" bindtap="close">关闭</view>
+    </view>
+
+    <block wx:if="{{!manualEntering}}">
+    <view class="search-field">
+      <icon type="search" size="18" color="#667085" />
+      <input class="picker-search" aria-label="搜索球线" maxlength="100" value="{{keyword}}" placeholder="品牌、型号或别名" placeholder-class="search-placeholder" bindinput="onInput" focus="{{searchFocused}}" bindkeyboardheightchange="onKeyboardHeight" adjust-position="{{false}}" confirm-type="search" bindconfirm="searchNow" />
+      <view wx:if="{{keyword}}" class="search-clear" role="button" aria-label="清空搜索" bindtap="clearSearch"><icon type="clear" size="16" color="#667085" /></view>
+    </view>
+
+    <view wx:if="{{!stringId && brandsExpanded}}" class="brand-filters">
+      <view wx:for="{{brands}}" wx:key="*this" class="brand-chip {{brandIndex === index ? 'brand-chip-selected' : ''}}" data-index="{{index}}" bindtap="onBrand" hover-class="control-pressed" role="button" aria-label="{{'筛选 ' + item}}" aria-pressed="{{brandIndex === index}}">{{item}}</view>
+    </view>
+    <view class="picker-toolbar">
+      <view wx:if="{{!stringId}}" class="brand-toolbar-left">
+        <view class="brand-summary" role="button" aria-expanded="{{brandsExpanded}}" bindtap="toggleBrands" hover-class="control-pressed">
+          <text class="brand-current">{{brandIndex >= 0 ? brands[brandIndex] : '全部球线'}}</text>
+          <text class="brand-toggle">{{brandsExpanded ? '收起' : '切换品牌'}}</text>
+          <text class="brand-toggle-arrow">{{brandsExpanded ? '⌃' : '⌄'}}</text>
+        </view>
+        <view wx:if="{{brandIndex >= 0}}" class="clear-brand" role="button" aria-label="清除品牌筛选" bindtap="clearBrand" hover-class="control-pressed">清除筛选</view>
+      </view>
+      <text wx:else class="section-label">补充线径</text>
+      <text wx:if="{{!loading || items.length}}" class="result-count">{{total}} 款球线</text>
+    </view>
+
+    <scroll-view class="picker-results" scroll-y enhanced show-scrollbar="{{false}}" bindscrolltolower="more" scroll-top="{{scrollTop}}">
+      <view wx:if="{{recentError && !keyword && brandIndex < 0 && !stringId}}" class="picker-error" bindtap="retryRecent">{{recentError}}</view>
+      <view wx:if="{{!keyword && brandIndex < 0 && !stringId && recentChoices.length}}" class="recent-section">
+        <text class="section-label">最近使用</text>
+        <scroll-view class="recent-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+          <view class="recent-track">
+            <view wx:for="{{recentChoices}}" wx:key="index" class="recent-choice" role="button" data-index="{{index}}" bindtap="selectRecent" hover-class="control-pressed">
+              <text class="recent-name">{{item.name}}</text>
+              <text class="recent-spec">{{item.isSelectable === false ? '已下架，手动使用' : item.diameterText}}</text>
+            </view>
+          </view>
+        </scroll-view>
+      </view>
+
+      <view class="catalog-list">
+        <view wx:for="{{items}}" wx:key="id" wx:for-index="itemIndex" class="picker-item">
+          <view class="product-heading" data-index="{{itemIndex}}" bindtap="select" hover-class="row-pressed" role="button" aria-label="{{'选择 ' + item.brand + ' ' + item.model}}">
+            <view class="product-identity"><text class="product-brand">{{item.brand}}</text><text class="product-model">{{item.model}}</text></view>
+            <text class="model-action">选型号 <text class="action-arrow">›</text></text>
+          </view>
+          <view class="picker-variants">
+            <view wx:for="{{item.variants}}" wx:for-item="variant" wx:key="id" class="gauge-target" role="button" aria-label="{{item.model + ' ' + variant.diameterText + ' 毫米'}}" data-index="{{itemIndex}}" data-variant="{{variant.id}}" bindtap="select" hover-class="gauge-pressed"><view class="gauge-pill"><text class="gauge-value">{{variant.diameterText}}</text><text class="gauge-unit">mm</text></view></view>
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{loading && !items.length}}" class="skeleton-list" aria-label="正在加载球线">
+        <view wx:for="{{[1,2,3]}}" wx:key="*this" class="skeleton-row"><view class="skeleton-brand"></view><view class="skeleton-name"></view><view class="skeleton-gauges"><view></view><view></view><view></view></view></view>
+      </view>
+      <view wx:if="{{loading && items.length}}" class="list-status">加载更多…</view>
+      <view wx:if="{{error}}" class="picker-error" role="button" bindtap="retry"><text>球线加载失败</text><text class="error-action">点击重试</text></view>
+      <view wx:if="{{!loading && !error && !items.length}}" class="empty-state"><text class="empty-title">没有找到这款球线</text><text class="empty-description">换个关键词，或手动填写名称</text></view>
+      <view wx:if="{{!loading && !error && items.length && items.length >= total}}" class="list-status">已显示全部球线</view>
+    </scroll-view>
+
+    </block>
+    <view wx:if="{{manualEntering}}" class="manual-form">
+      <view class="manual-field"><text class="manual-field-label">球线名称</text><input class="manual-input" value="{{manualName}}" maxlength="100" placeholder="输入品牌或型号" bindinput="onManualName" bindkeyboardheightchange="onKeyboardHeight" adjust-position="{{false}}" /></view>
+      <view class="manual-field"><text class="manual-field-label">线径（选填）</text><view class="manual-diameter-row"><input class="manual-input" value="{{manualDiameter}}" type="digit" placeholder="如 1.25" bindinput="onManualDiameter" bindkeyboardheightchange="onKeyboardHeight" adjust-position="{{false}}" /><text>mm</text></view></view>
+      <text class="manual-note">不知道线径可以留空，仅保存本次穿线记录</text>
+    </view>
+    <view wx:if="{{manualEntering}}" class="picker-footer manual-form-actions"><view class="picker-close" bindtap="cancelManual">取消</view><view class="picker-manual manual-ready" bindtap="confirmManual">使用此球线</view></view>
+    <view wx:else class="picker-footer">
+      <view class="picker-manual {{keyword ? 'manual-ready' : ''}}" role="button" hover-class="control-pressed" bindtap="manual"><text class="manual-label">{{keyword ? '手动记录“' + keyword + '”' : '手动填写球线'}}</text><text class="manual-arrow">›</text></view>
+      <text class="manual-note">{{keyword ? '可填写名称与线径，不加入公共球线库' : '找不到型号？点击上方输入名称'}}</text>
+    </view>
+  </view>
+</view>

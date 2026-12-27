@@ -1,0 +1,13 @@
+<view class="court-map-page">
+  <map wx:if="{{ready}}" class="court-map" latitude="{{latitude}}" longitude="{{longitude}}" scale="14" markers="{{markers}}" include-points="{{points}}" bindmarkertap="selectMarker" bindcallouttap="selectMarker" />
+  <view class="court-panel">
+    <text class="heading">最近打球的球场</text>
+    <text class="hint">来自最近 3 次打球记录，同一球场合并展示</text>
+    <view wx:for="{{courts}}" wx:key="index" class="court-row {{selectedIndex === index ? 'selected' : ''}}" data-index="{{index}}" bindtap="selectCourt" aria-role="button" aria-label="{{item.courtName}}">
+      <view class="court-copy"><text class="court-name">{{item.courtName}}</text><text class="court-address">{{item.courtLocation.address}}</text></view>
+      <text class="check">{{selectedIndex === index ? '✓' : ''}}</text>
+    </view>
+    <button class="confirm" bindtap="confirmCourt" loading="{{returning}}" disabled="{{!ready || choosingLocation || returning}}">选择这个球场</button>
+    <button class="search" bindtap="searchCourt" loading="{{choosingLocation}}" disabled="{{choosingLocation || returning}}">搜索其他球场</button>
+  </view>
+</view>

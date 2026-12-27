@@ -4,26 +4,20 @@ import { getShoeLibraryStatsFromApi, listShoeLibraryItemsFromApi, listShoeSeries
 
 interface ShoeLibraryItemView extends ShoeLibraryItem {}
 
-interface PickerChangeEvent {
-  detail: {
-    value: string
-  }
-}
-
 interface ShoeLibraryData {
   brands: ShoeBrand[]
   series: ShoeSeries[]
+  activeBrand: ShoeBrand | null
+  activeSeries: ShoeSeries | null
   genderOptions: { value: number; label: string }[]
   genderLabels: string[]
   activeGenderIndex: number
   activeGender: number
-  activeBrandIndex: number
-  activeSeriesIndex: number
   visibleItems: ShoeLibraryItemView[]
   loadingBrands: boolean
   loadingItems: boolean
-  activeRequestKey: string
-  showBrands: boolean
+  requestId: number
+  showFilters: boolean
   isAdmin: boolean
 }
 
@@ -44,6 +38,19 @@ const createItemView = (item: ShoeLibraryItem): ShoeLibraryItemView => {
   }
 }
 
+const buildSeries = (rawSeries: ShoeSeries[], brands: ShoeBrand[], brandId: number): ShoeSeries[] => {
+  const brandStats = brands.find((item) => item.id === brandId)
+  const seriesCounts = new Map<string, number>()
+  for (const [genderKey, statsSeries] of Object.entries(brandStats?.series || {})) {
+    for (const statsItem of statsSeries) {
+      seriesCounts.set(`${genderKey}-${statsItem.seriesId}`, statsItem.count)
+    }
+  }
+  return rawSeries
+    .map((item) => ({ ...item, count: seriesCounts.get(`${item.gender}-${item.id}`) || 0 }))
+    .sort((a, b) => b.count - a.count)
+}
+
 const seriesCache: Record<string, ShoeSeries[]> = {}
 const itemCache: Record<string, ShoeLibraryItemView[]> = {}
 let skipRefreshOnReturn = false
@@ -52,17 +59,17 @@ Component({
   data: {
     brands: [],
     series: [],
+    activeBrand: null,
+    activeSeries: null,
     genderOptions,
     genderLabels,
     activeGenderIndex: 0,
     activeGender: 1,
-    activeBrandIndex: 0,
-    activeSeriesIndex: -1,
     visibleItems: [],
     loadingBrands: false,
     loadingItems: false,
-    activeRequestKey: '',
-    showBrands: false,
+    requestId: 0,
+    showFilters: false,
     isAdmin: false,
   } as ShoeLibraryData,
   lifetimes: {
@@ -88,7 +95,8 @@ Component({
         return
       }
 
-      this.refreshAfterReturn()
+      // 管理员也可能刚为原本为空的球鞋库添加了第一个品牌。
+      this.loadLibrary(true)
     },
   },
   methods: {
@@ -104,62 +112,24 @@ Component({
         })
       }
     },
-    async refreshAfterReturn() {
-      if (!this.data.brands.length) {
-        return
-      }
-
-      // 管理员新增鞋款返回后：刷新品牌下拉，并清空缓存重新拉取当前品牌条目。
-      try {
-        const stats = await getShoeLibraryStatsFromApi()
-        const brands = mapShoeBrands(stats)
-        const currentBrandId = this.data.brands[this.data.activeBrandIndex]?.id || 0
-        let activeBrandIndex = 0
-        if (currentBrandId) {
-          const index = brands.findIndex((item) => item.id === currentBrandId)
-          if (index >= 0) {
-            activeBrandIndex = index
-          }
-        }
-        this.setData({
-          brands,
-          activeBrandIndex,
-        })
-      } catch (error) {
-        // 品牌列表刷新失败不阻塞，当前品牌条目仍继续刷新。
-      }
-
-      for (const key of Object.keys(seriesCache)) {
-        delete seriesCache[key]
-      }
-      for (const key of Object.keys(itemCache)) {
-        delete itemCache[key]
-      }
-
-      const brand = this.data.brands[this.data.activeBrandIndex]
-      const series = this.data.series[this.data.activeSeriesIndex]
-      if (brand) {
-        this.loadBrandLibrary(brand.id, series ? series.id : 0, this.data.activeGender)
-      }
-    },
     goAdminEdit() {
-      const brand = this.data.brands[this.data.activeBrandIndex]
-      const series = this.data.series[this.data.activeSeriesIndex]
+      const { activeBrand: brand, activeSeries: series, activeGender } = this.data
       const params = [
         brand ? `brandId=${brand.id}` : '',
         brand ? `brand=${encode(brand.name)}` : '',
         series ? `seriesId=${series.id}` : '',
         series ? `series=${encode(series.name)}` : '',
-        `gender=${this.data.activeGender}`,
+        `gender=${activeGender}`,
       ]
         .filter(Boolean)
         .join('&')
 
+      this.closeFilters()
       wx.navigateTo({
         url: `/pages/admin-shoe-edit/admin-shoe-edit${params ? `?${params}` : ''}`,
       })
     },
-    async loadLibrary() {
+    async loadLibrary(refresh = false) {
       if (this.data.loadingBrands) {
         return
       }
@@ -168,160 +138,134 @@ Component({
         loadingBrands: true,
       })
 
+      let retainsSelection = false
       try {
         const stats = await getShoeLibraryStatsFromApi()
-        const brands = mapShoeBrands(stats)
-
+        const brands = mapShoeBrands(stats).filter((item) => item.id > 0)
+        // 刷新时按 ID 保留当前品牌和系列选择。原品牌已下架时，回到首品牌的首系列。
+        const currentBrand = this.data.activeBrand
+        const retainedBrand = refresh && currentBrand ? brands.find((item) => item.id === currentBrand.id) : undefined
+        const brand = retainedBrand || brands[0] || null
+        retainsSelection = !!retainedBrand
         this.setData({
           brands,
-          activeBrandIndex: 0,
+          activeBrand: brand,
+          activeSeries: retainsSelection ? this.data.activeSeries : null,
         })
-
-        if (brands[0]) {
-          this.loadBrandLibrary(brands[0].id, 0, this.data.activeGender)
-        }
       } catch (error) {
-        wx.showToast({
-          title: error instanceof Error ? error.message : '球鞋品牌加载失败',
-          icon: 'none',
-        })
+        if (!refresh) {
+          wx.showToast({
+            title: error instanceof Error ? error.message : '球鞋品牌加载失败',
+            icon: 'none',
+          })
+          return
+        }
+        // 刷新品牌列表失败不阻塞，当前品牌条目仍继续刷新。
+        retainsSelection = !!this.data.activeBrand
       } finally {
         this.setData({
           loadingBrands: false,
         })
       }
+
+      if (refresh) {
+        for (const key of Object.keys(seriesCache)) delete seriesCache[key]
+        for (const key of Object.keys(itemCache)) delete itemCache[key]
+      }
+      this.loadItems(retainsSelection ? 'keep' : 'first')
     },
-    async loadBrandLibrary(brandId: number, seriesId: number, gender: number) {
-      if (!brandId) {
+    async loadItems(mode: 'first' | 'keep' = 'first') {
+      const requestId = this.data.requestId + 1
+      const brand = this.data.activeBrand
+      const gender = this.data.activeGender
+      const previousSeries = this.data.activeSeries
+      if (!brand) {
+        this.setData({ requestId, loadingItems: false, series: [], activeSeries: null, visibleItems: [] })
         return
       }
 
-      const requestKey = `${brandId}-${gender}-${seriesId}`
-      this.setData({
-        loadingItems: true,
-        activeRequestKey: requestKey,
-      })
-
+      this.setData({ requestId, loadingItems: true, visibleItems: [] })
       try {
-        const seriesCacheKey = `${brandId}-${gender}`
+        const seriesCacheKey = `${brand.id}-${gender}`
         let rawSeries = seriesCache[seriesCacheKey]
         if (!rawSeries) {
-          rawSeries = await listShoeSeriesFromApi(brandId, gender || undefined)
+          rawSeries = await listShoeSeriesFromApi(brand.id, gender || undefined)
           seriesCache[seriesCacheKey] = rawSeries
+          if (this.data.requestId !== requestId) return
         }
 
-        const brandStats = this.data.brands.find((item) => item.id === brandId)
-        const seriesCounts = new Map<string, number>()
-        for (const [genderKey, statsSeries] of Object.entries(brandStats?.series || {})) {
-          for (const statsItem of statsSeries) {
-            seriesCounts.set(`${genderKey}-${statsItem.seriesId}`, statsItem.count)
-          }
-        }
-        const series = rawSeries
-          .map((item) => ({ ...item, count: seriesCounts.get(`${item.gender}-${item.id}`) || 0 }))
-          .sort((a, b) => b.count - a.count)
-
-        const targetSeriesId = seriesId || series[0]?.id || 0
-        const itemCacheKey = `${brandId}-${gender}-${targetSeriesId}`
-        let items = itemCache[itemCacheKey]
-        if (!items) {
-          items = (await listShoeLibraryItemsFromApi(brandId, targetSeriesId || undefined, gender || undefined)).map(createItemView)
-          itemCache[itemCacheKey] = items
-        }
-
-        if (this.data.activeRequestKey !== requestKey) {
+        const series = buildSeries(rawSeries, this.data.brands, brand.id)
+        const activeSeries =
+          mode === 'keep'
+            ? (previousSeries ? series.find((item) => item.id === previousSeries.id) || null : null)
+            : (series[0] || null)
+        const seriesId = activeSeries?.id || 0
+        const cacheKey = `${brand.id}-${gender}-${seriesId}`
+        const cachedItems = itemCache[cacheKey]
+        if (cachedItems) {
+          this.setData({ series, activeSeries, loadingItems: false, visibleItems: cachedItems })
           return
         }
 
-        const seriesIndex = series.findIndex((item) => item.id === targetSeriesId)
-        this.setData({
-          series,
-          visibleItems: items,
-          activeSeriesIndex: seriesIndex >= 0 ? seriesIndex : -1,
-        })
+        this.setData({ series, activeSeries })
+        const items = await listShoeLibraryItemsFromApi(brand.id, seriesId || undefined, gender || undefined)
+        if (this.data.requestId !== requestId) return
+        itemCache[cacheKey] = items.map(createItemView)
+        this.setData({ visibleItems: itemCache[cacheKey] })
       } catch (error) {
-        if (this.data.activeRequestKey === requestKey) {
-          wx.showToast({
-            title: error instanceof Error ? error.message : '球鞋库加载失败',
-            icon: 'none',
-          })
-        }
+        if (this.data.requestId !== requestId) return
+        wx.showToast({
+          title: error instanceof Error ? error.message : '球鞋库加载失败',
+          icon: 'none',
+        })
       } finally {
-        if (this.data.activeRequestKey === requestKey) {
+        if (this.data.requestId === requestId) {
           this.setData({
             loadingItems: false,
           })
         }
       }
     },
+    openFilters() {
+      this.setData({ showFilters: true })
+    },
+    closeFilters() {
+      this.setData({ showFilters: false })
+    },
+    noop() {},
+    clearSeries() {
+      if (!this.data.activeSeries) return
+      this.setData({ activeSeries: null })
+      this.loadItems('keep')
+    },
     selectBrand(event: WechatMiniprogram.TouchEvent) {
       const index = Number(event.currentTarget.dataset.index)
       const brand = this.data.brands[index]
-
-      if (!brand) {
-        return
-      }
-
-      if (index === this.data.activeBrandIndex) {
-        this.setData({
-          showBrands: false,
-        })
-        return
-      }
-
-      this.setData({
-        activeBrandIndex: index,
-        activeSeriesIndex: -1,
-        series: [],
-        visibleItems: [],
-        showBrands: false,
-      })
-
-      this.loadBrandLibrary(brand.id, 0, this.data.activeGender)
-    },
-    toggleBrands() {
-      this.setData({
-        showBrands: !this.data.showBrands,
-      })
-    },
-    closeBrands() {
-      this.setData({
-        showBrands: false,
-      })
-    },
-    onGenderChange(event: PickerChangeEvent) {
-      const index = Number(event.detail.value)
-      const gender = genderOptions[index]?.value
-      const brand = this.data.brands[this.data.activeBrandIndex]
-
-      if (gender === undefined || gender === this.data.activeGender || !brand) {
-        return
-      }
-
-      this.setData({
-        activeGenderIndex: index,
-        activeGender: gender,
-        activeSeriesIndex: -1,
-        series: [],
-        visibleItems: [],
-      })
-
-      wx.setStorageSync(GENDER_STORAGE_KEY, gender)
-      this.loadBrandLibrary(brand.id, 0, gender)
+      if (!brand || brand.id === this.data.activeBrand?.id) return
+      this.setData({ activeBrand: brand, activeSeries: null, series: [], visibleItems: [] })
+      this.loadItems('first')
     },
     selectSeries(event: WechatMiniprogram.TouchEvent) {
       const index = Number(event.currentTarget.dataset.index)
-      const brand = this.data.brands[this.data.activeBrandIndex]
       const series = this.data.series[index]
-
-      if (!brand || index === this.data.activeSeriesIndex) {
-        return
-      }
-
+      if (!series || series.id === this.data.activeSeries?.id) return
+      this.setData({ activeSeries: series })
+      this.loadItems('keep')
+    },
+    selectGender(event: WechatMiniprogram.TouchEvent) {
+      const index = Number(event.currentTarget.dataset.index)
+      const gender = genderOptions[index]?.value
+      const brand = this.data.activeBrand
+      if (gender === undefined || gender === this.data.activeGender || !brand) return
       this.setData({
-        activeSeriesIndex: index,
+        activeGenderIndex: index,
+        activeGender: gender,
+        activeSeries: null,
+        series: [],
+        visibleItems: [],
       })
-      this.loadBrandLibrary(brand.id, series ? series.id : 0, this.data.activeGender)
+      wx.setStorageSync(GENDER_STORAGE_KEY, gender)
+      this.loadItems('first')
     },
     selectShoe(event: WechatMiniprogram.TouchEvent) {
       const index = Number(event.currentTarget.dataset.index)

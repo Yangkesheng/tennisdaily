@@ -1,89 +1,128 @@
-<navigation-bar title="个人信息" back="{{true}}" color="#05070c" background="transparent"></navigation-bar>
-<scroll-view class="page user-profile-page" scroll-y type="list">
-  <view class="profile-card">
-    <view class="avatar-button {{isSavingAvatar ? 'is-saving' : ''}}" bindtap="onAvatarTap">
-      <image wx:if="{{avatarSrc}}" class="avatar-image" src="{{avatarSrc}}" mode="aspectFill"></image>
-      <view wx:else class="avatar-placeholder">头像</view>
-    </view>
-    <view class="info-list">
-      <view class="info-row" bindtap="openNicknameEditor">
-        <text class="info-label">昵称</text>
-        <view class="info-value-row">
-          <text class="info-value">{{user.nickname || 'yker'}}</text>
-          <text class="info-arrow">›</text>
+<view class="profile-theme">
+  <view class="profile-screen">
+    <navigation-bar title="个人信息" back="{{true}}" color="inherit" background="transparent"></navigation-bar>
+    <scroll-view class="profile-scroll" scroll-y type="list">
+      <view class="profile-content">
+        <view wx:if="{{user}}" class="profile-card">
+          <view class="profile-avatar-center">
+            <button
+              class="avatar-button {{isSavingAvatar ? 'avatar-button-saving' : ''}}"
+              size="mini"
+              bindtap="onAvatarTap"
+              hover-class="avatar-button-pressed"
+              disabled="{{isSavingAvatar}}"
+            >
+              <view class="profile-avatar">
+                <image wx:if="{{avatarSrc}}" class="avatar-image" src="{{avatarSrc}}" mode="aspectFill"></image>
+                <view wx:else class="avatar-placeholder">头像</view>
+                <text class="avatar-action">{{isSavingAvatar ? '头像保存中' : '更换头像'}}</text>
+              </view>
+            </button>
+          </view>
+
+          <view class="info-list">
+            <view class="info-row" bindtap="openNicknameEditor" hover-class="info-row-pressed" aria-role="button">
+              <text class="info-icon info-icon-name" aria-hidden="true">👤</text>
+              <view class="info-label-group">
+                <text class="info-label">昵称</text>
+                <text class="info-subtitle">{{user.nickname || '未设置'}}</text>
+              </view>
+              <text class="info-arrow" aria-hidden="true">›</text>
+            </view>
+            <view class="info-row" bindtap="openSignatureEditor" hover-class="info-row-pressed" aria-role="button">
+              <text class="info-icon info-icon-signature" aria-hidden="true">💬</text>
+              <view class="info-label-group">
+                <text class="info-label">个性签名</text>
+                <text class="info-subtitle">{{signature || '未设置'}}</text>
+              </view>
+              <text class="info-arrow" aria-hidden="true">›</text>
+            </view>
+            <picker
+              mode="multiSelector"
+              range="{{[startYearOptions, startMonthOptions]}}"
+              value="{{[startYearIndex, startMonthIndex]}}"
+              disabled="{{isSavingStartDate}}"
+              bindcolumnchange="onStartDateColumnChange"
+              bindchange="onStartDateChange"
+            >
+              <view class="info-row" hover-class="info-row-pressed">
+                <text class="info-icon info-icon-date" aria-hidden="true">📅</text>
+                <view class="info-label-group">
+                  <text class="info-label">开始打球时间</text>
+                  <text class="info-subtitle">{{isSavingStartDate ? '保存中' : startDateText}}</text>
+                </view>
+                <text class="info-arrow" aria-hidden="true">›</text>
+              </view>
+            </picker>
+          </view>
+        </view>
+        <view wx:elif="{{isLoadingProfile}}" class="profile-card" aria-label="正在加载个人信息" aria-role="status">
+          <view class="profile-avatar" aria-hidden="true">
+            <view class="avatar-placeholder"></view>
+            <view class="skeleton-line skeleton-action"></view>
+          </view>
+          <view class="info-list" aria-hidden="true">
+            <view wx:for="{{[72, 224, 128]}}" wx:key="*this" class="info-row">
+              <view class="info-icon skeleton-icon"></view>
+              <view class="info-label-group">
+                <view class="skeleton-line"></view>
+                <view class="skeleton-line" style="width: {{item}}rpx"></view>
+              </view>
+            </view>
+          </view>
+        </view>
+        <view wx:else class="profile-error">
+          <text>个人信息加载失败</text>
+          <button class="retry-button" bindtap="refreshUser">重新加载</button>
         </view>
       </view>
-      <view class="info-row" bindtap="openSignatureEditor">
-        <text class="info-label">个性签名</text>
-        <view class="info-value-row">
-          <text class="info-value">{{signature || '未设置'}}</text>
-          <text class="info-arrow">›</text>
-        </view>
+    </scroll-view>
+    <view class="profile-footer">
+      <button class="logout-button" bindtap="logout" hover-class="logout-button-pressed">退出登录</button>
+    </view>
+  </view>
+
+  <view wx:if="{{showNicknameEditor}}" class="nickname-popup-mask" bindtap="closeNicknameEditor">
+    <view class="nickname-popup" catchtap="noop">
+      <view class="nickname-popup-header">
+        <text class="nickname-popup-title">修改昵称</text>
+        <button class="nickname-popup-close {{isSavingNickname ? 'profile-action-disabled' : ''}}" bindtap="closeNicknameEditor" disabled="{{isSavingNickname}}" aria-label="关闭">×</button>
       </view>
-      <picker
-        mode="multiSelector"
-        range="{{[startYearOptions, startMonthOptions]}}"
-        value="{{[startYearIndex, startMonthIndex]}}"
-        bindcolumnchange="onStartDateColumnChange"
-        bindchange="onStartDateChange"
-      >
-        <view class="info-row">
-          <view class="info-label-group">
-            <text class="info-label">开始打球时间</text>
-            <text class="info-label-hint">用于计算球龄</text>
-          </view>
-          <view class="info-value-row">
-            <text class="info-value">{{startDateText}}</text>
-            <text class="info-arrow">›</text>
-          </view>
-        </view>
-      </picker>
+      <text class="nickname-popup-desc">最多 20 字。</text>
+      <input
+        class="nickname-popup-input"
+        placeholder-class="nickname-popup-placeholder"
+        type="text"
+        value="{{nicknameDraft}}"
+        placeholder="请输入昵称"
+        maxlength="20"
+        bindinput="onNicknameInput"
+        bindblur="syncNicknameValue"
+        bindconfirm="syncNicknameValue"
+      />
+      <button class="save-button {{isSavingNickname ? 'profile-action-disabled' : ''}}" bindtap="saveNickname" loading="{{isSavingNickname}}" disabled="{{isSavingNickname}}">保存昵称</button>
     </view>
   </view>
-</scroll-view>
 
-<view class="profile-footer">
-  <button class="logout-button" bindtap="logout">退出登录</button>
-</view>
-
-<view wx:if="{{showNicknameEditor}}" class="nickname-popup-mask" bindtap="closeNicknameEditor">
-  <view class="nickname-popup" catchtap="noop">
-    <view class="nickname-popup-header">
-      <text class="nickname-popup-title">修改昵称</text>
-      <text class="nickname-popup-close" bindtap="closeNicknameEditor">×</text>
+  <view wx:if="{{showSignatureEditor}}" class="nickname-popup-mask" bindtap="closeSignatureEditor">
+    <view class="nickname-popup" catchtap="noop">
+      <view class="nickname-popup-header">
+        <text class="nickname-popup-title">修改个性签名</text>
+        <button class="nickname-popup-close {{isSavingSignature ? 'profile-action-disabled' : ''}}" bindtap="closeSignatureEditor" disabled="{{isSavingSignature}}" aria-label="关闭">×</button>
+      </view>
+      <text class="nickname-popup-desc">一句话介绍自己，最多 30 字。</text>
+      <input
+        class="nickname-popup-input"
+        placeholder-class="nickname-popup-placeholder"
+        type="text"
+        value="{{signatureDraft}}"
+        placeholder="比如：底线抽球爱好者"
+        maxlength="30"
+        bindinput="onSignatureInput"
+        bindblur="syncSignatureValue"
+        bindconfirm="syncSignatureValue"
+      />
+      <button class="save-button {{isSavingSignature ? 'profile-action-disabled' : ''}}" bindtap="saveSignature" loading="{{isSavingSignature}}" disabled="{{isSavingSignature}}">保存签名</button>
     </view>
-    <text class="nickname-popup-desc">请输入昵称。</text>
-    <input
-      class="nickname-popup-input"
-      type="text"
-      value="{{nicknameDraft}}"
-      placeholder="请输入昵称"
-      maxlength="20"
-      bindinput="onNicknameInput"
-      bindblur="syncNicknameValue"
-      bindconfirm="syncNicknameValue"
-    />
-    <button class="save-button" bindtap="saveNickname" loading="{{isSavingNickname}}" disabled="{{isSavingNickname}}">保存昵称</button>
-  </view>
-</view>
-
-<view wx:if="{{showSignatureEditor}}" class="nickname-popup-mask" bindtap="closeSignatureEditor">
-  <view class="nickname-popup" catchtap="noop">
-    <view class="nickname-popup-header">
-      <text class="nickname-popup-title">修改个性签名</text>
-      <text class="nickname-popup-close" bindtap="closeSignatureEditor">×</text>
-    </view>
-    <text class="nickname-popup-desc">一句话介绍自己，最多 30 字。</text>
-    <input
-      class="nickname-popup-input"
-      type="text"
-      value="{{signatureDraft}}"
-      placeholder="比如：底线抽球爱好者"
-      maxlength="30"
-      bindinput="onSignatureInput"
-      bindblur="syncSignatureValue"
-      bindconfirm="syncSignatureValue"
-    />
-    <button class="save-button" bindtap="saveSignature" loading="{{isSavingSignature}}" disabled="{{isSavingSignature}}">保存签名</button>
   </view>
 </view>

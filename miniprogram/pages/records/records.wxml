@@ -1,11 +1,11 @@
-<navigation-bar title="个人记录" back="{{true}}" color="#05070c" background="transparent"></navigation-bar>
+<navigation-bar title="打球成就" back="{{true}}" color="#05070c" background="transparent"></navigation-bar>
 <scroll-view class="page records-page" scroll-y type="list">
   <view wx:if="{{loading}}" class="records-loading">
     <text class="records-loading-text">加载中...</text>
   </view>
 
   <view wx:elif="{{loadFailed}}" class="records-error">
-    <text class="records-error-text">个人记录加载失败</text>
+    <text class="records-error-text">打球成就加载失败</text>
     <button class="records-retry-button" bindtap="retryRecords">重新加载</button>
   </view>
 
@@ -22,7 +22,7 @@
 
     <view class="records-card">
       <view class="card-head">
-        <text class="card-title">个人记录</text>
+        <text class="card-title">打球成就</text>
       </view>
       <view class="record-row tappable" bindtap="onRecordTap" data-type="champion">
         <text class="record-icon champion">🏆</text>

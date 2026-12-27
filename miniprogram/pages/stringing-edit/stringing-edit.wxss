@@ -170,3 +170,43 @@
   line-height: 96rpx;
   box-shadow: 0 8rpx 24rpx rgba(55, 120, 219, 0.3);
 }
+
+
+.config-note { padding: 16rpx; font-size: 26rpx; color: #777; }
+/* Compact string summary: one information row, one secondary mode action. */
+.string-choice { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 12rpx 24rpx 0; }
+.selected-string-row { display: flex; align-items: center; gap: 20rpx; min-height: 108rpx; padding: 8rpx 0; }
+.string-choice .selected-axis { width: 64rpx; flex: none; font-size: 26rpx; font-weight: 500; color: #635b56; }
+.selected-string-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.selected-string-name { min-height: 48rpx; display: flex; align-items: center; width: 100%; padding: 4rpx 0; font-size: 30rpx; font-weight: 600; line-height: 1.45; color: #18271e; overflow-wrap: break-word; }
+.selected-string-empty { color: #665f59; font-weight: 400; min-height: 88rpx; }
+.selected-gauge { min-height: 64rpx; display: flex; align-items: center; gap: 12rpx; padding: 0 6rpx 0 0; font-size: 24rpx; font-weight: 500; color: #5a6659; font-variant-numeric: tabular-nums; }
+.string-choice .gauge-edit-mark { width: auto; color: #5a6659; font-size: 24rpx; font-weight: 400; }
+.selected-change { flex: none; min-width: 88rpx; min-height: 88rpx; display: flex; align-items: center; justify-content: flex-end; gap: 12rpx; color: #535d52; font-size: 25rpx; }
+.string-choice .selected-change text,.string-choice .string-mode-action text { width: auto; font-size: 32rpx; font-weight: 400; color: inherit; }
+.selected-cross-row { border-top: 1rpx solid rgba(91, 76, 63, .12); }
+.string-mode-row { min-height: 80rpx; border-top: 1rpx solid rgba(91, 76, 63, .12); display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
+.string-choice .string-mode-label { width: auto; color: #6b625a; font-size: 23rpx; font-weight: 400; }
+.string-mode-action { min-height: 80rpx; display: flex; align-items: center; gap: 12rpx; color: #535d52; font-size: 24rpx; }
+.selection-pressed { opacity: .6; }
+
+.hero-meta { display: flex; align-items: center; justify-content: space-between; gap: 20rpx; margin-top: 10rpx; min-height: 64rpx; }
+.hero-meta .racket-name { margin-top: 0; flex: 1; min-width: 0; line-height: 1.5; }
+.reuse-link { flex: none; min-height: 88rpx; display: flex; align-items: center; padding: 0 4rpx 0 16rpx; color: #706157; font-size: 24rpx; font-weight: 400; text-decoration: underline; }
+
+.stringing-page .store-selector { width: 100%; margin: 0; text-align: left; line-height: 1.5; }
+.store-selector::after { border: none; }
+.store-selector .store-label { flex: none; width: 144rpx; }
+.store-copy { flex: 1; min-width: 0; }
+.store-selector .store-name { display: block; width: auto; color: #202c26; font-size: 28rpx; font-weight: 400; word-break: break-all; }
+.store-selector .store-placeholder { color: #72717a; }
+.store-selector .store-address { display: block; width: auto; color: #72717a; margin-top: 6rpx; font-size: 22rpx; font-weight: 400; line-height: 1.5; word-break: break-all; }
+.store-selector .store-arrow { flex: none; width: auto; margin-left: 12rpx; color: #72717a; font-size: 30rpx; }
+.store-shortcuts { display: flex; flex-direction: row; flex-wrap: nowrap; width: 100%; box-sizing: border-box; gap: 10rpx; margin-top: -8rpx; padding: 0 8rpx; }
+.stringing-page .store-shortcut { flex: 1 1 0%; width: 0; min-width: 0; margin: 0; padding: 8rpx 18rpx; border-radius: 999rpx; background: rgba(255,255,255,0.26); color: rgba(13,23,40,0.48); font-size: 22rpx; font-weight: 400; line-height: 1.5; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; box-sizing: border-box; }
+.store-shortcut::after, .store-clear::after, .store-history-error button::after { border: none; }
+.store-field { position: relative; width: 100%; }
+.stringing-page .store-selector-clearable { padding-right: 88rpx; }
+.stringing-page .store-clear { position: absolute; right: 4rpx; top: 4rpx; display: flex; align-items: center; justify-content: center; width: 64rpx; height: 64rpx; margin: 0; padding: 0; border-radius: 50%; background: transparent; color: #d64545; font-size: 32rpx; font-weight: 400; line-height: 1; }
+.store-history-error { display: flex; justify-content: space-between; align-items: center; color: #805633; font-size: 22rpx; }
+.store-history-error button { margin: 0; padding: 4rpx 12rpx; background: transparent; font-size: 22rpx; color: #2864bd; }

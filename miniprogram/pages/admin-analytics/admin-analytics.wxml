@@ -1,0 +1,155 @@
+<navigation-bar title="数据看板" back="true" color="#1d2935" background="#f2f4f7"></navigation-bar>
+<scroll-view class="dashboard" scroll-y>
+  <view class="intro">
+    <text class="eyebrow">TENNISDAY</text>
+    <view class="intro-line">
+      <text class="title">用户概览</text>
+      <text class="period-label">{{rangeCaption}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{!errorText}}" class="total-users-card">
+    <view class="total-users-copy">
+      <text class="total-users-label">当前总用户</text>
+      <text class="total-users-caption">未删除的注册账号</text>
+    </view>
+    <text wx:if="{{!loading}}" class="total-users-value">{{totalUsers}}</text>
+    <view wx:else class="total-users-skeleton"></view>
+  </view>
+
+  <view class="range-switch">
+    <view class="range-tab {{rangeDays === 7 ? 'selected' : ''}}" data-days="7" bindtap="selectRange">7 天</view>
+    <view class="range-tab {{rangeDays === 30 ? 'selected' : ''}}" data-days="30" bindtap="selectRange">30 天</view>
+    <view class="range-tab {{rangeDays === 90 ? 'selected' : ''}}" data-days="90" bindtap="selectRange">90 天</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="loading-state">
+    <view class="skeleton-grid"><view class="skeleton-tile"></view><view class="skeleton-tile"></view><view class="skeleton-tile"></view><view class="skeleton-tile"></view></view>
+    <view class="skeleton-chart"></view>
+  </view>
+  <view wx:elif="{{errorText}}" class="message-state">
+    <text class="message-title">暂时无法读取数据</text>
+    <text class="message-copy">{{errorText}}</text>
+    <view class="retry-button" bindtap="loadAnalytics">重试</view>
+  </view>
+  <block wx:else>
+    <view class="chart-section">
+      <view class="chart-heading">
+        <view>
+          <text class="section-title">今日活跃用户</text>
+          <text class="section-caption">登录账号每日去重 · 日均不含今天</text>
+        </view>
+        <view class="activity-summary">
+          <text class="chart-total">{{activity.today}}</text>
+          <text class="section-caption">日均 {{activity.average}}</text>
+        </view>
+      </view>
+      <scroll-view class="chart" scroll-x enhanced show-scrollbar="false" scroll-into-view="activity-today">
+        <view class="bar-list" style="width: {{rangeDays * 68}}rpx; min-width: 100%">
+          <view wx:for="{{activity.rows}}" wx:key="date" class="bar-column activity-column" id="{{index === activity.rows.length - 1 ? 'activity-today' : 'day-' + item.date}}">
+            <text class="bar-value">{{item.value}}</text>
+            <view class="bar-stage"><view wx:if="{{item.height}}" class="bar" style="height: {{item.height}}rpx"></view></view>
+            <text class="bar-date">{{index === activity.rows.length - 1 ? '今天' : item.label}}</text>
+          </view>
+        </view>
+      </scroll-view>
+      <text wx:if="{{activity.rows[0].value === '—'}}" class="section-caption">— 表示尚未采集，不计入日均</text>
+    </view>
+
+    <view class="user-growth-summary">
+      <view class="growth-stat new-signups">
+        <text class="growth-stat-label">本期新增注册</text>
+        <text class="growth-stat-value">+{{newUsers}}</text>
+      </view>
+      <view class="growth-divider"></view>
+      <view class="growth-stat net-growth">
+        <text class="growth-stat-label">有效用户净增</text>
+        <text class="growth-stat-value">{{netGrowthLabel}}</text>
+      </view>
+      <text wx:if="{{growthAvailable}}" class="growth-period">期初 {{usersAtStart}} 人 <text class="growth-arrow">›</text> 期末 {{usersAtEnd}} 人</text>
+      <text wx:else class="growth-period growth-period-pending">累计用户数据待更新；本期新增注册仍可正常查看</text>
+    </view>
+
+    <view class="user-growth-chart chart-section">
+      <view class="chart-heading">
+        <view><text class="section-title">用户增长</text><text class="section-caption">{{growthAvailable ? '累计有效用户与每日注册' : '每日注册'}}</text></view>
+      </view>
+      <view class="growth-legend">
+        <view wx:if="{{growthAvailable}}" class="legend-item"><view class="legend-line"></view><text>累计用户</text></view>
+        <view class="legend-item"><view class="legend-bar"></view><text>{{rangeDays === 90 ? '每周注册' : '每日注册'}}</text></view>
+      </view>
+      <scroll-view class="growth-chart-scroll" scroll-x enhanced show-scrollbar="false">
+        <view class="growth-plot" style="width: {{growthChartWidth}}">
+          <view wx:for="{{growthPoints}}" wx:key="date" class="growth-column">
+            <view class="growth-point-zone">
+              <view wx:if="{{growthAvailable && index < growthPoints.length - 1}}" class="growth-line" style="bottom: {{item.lineBottom}}rpx; transform: rotate({{item.segmentAngle}}deg);"></view>
+              <view wx:if="{{growthAvailable}}" class="growth-dot" style="bottom: {{item.lineBottom}}rpx"></view>
+            </view>
+            <view class="signup-space">
+              <text class="signup-count" wx:if="{{!item.isStart}}">{{item.signupCount}}</text>
+              <view wx:if="{{!item.isStart}}" class="signup-bar {{item.signupCount ? 'has-signup' : ''}}" style="height: {{item.signupHeight}}rpx"></view>
+            </view>
+            <text wx:if="{{item.showLabel}}" class="growth-date">{{item.label}}</text>
+            <view wx:else class="growth-date"></view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+
+    <view class="metric-grid">
+      <view class="metric-card session-metric session-wide">
+        <text class="metric-label">打球记录</text>
+        <text class="metric-value">{{newSessions}}</text>
+        <text class="metric-caption">新建记录</text>
+      </view>
+      <view class="metric-card compact-metric">
+        <text class="metric-value">{{newRackets}}</text><text class="metric-label">球拍</text>
+      </view>
+      <view class="metric-card compact-metric">
+        <text class="metric-value">{{newShoes}}</text><text class="metric-label">球鞋</text>
+      </view>
+      <view class="metric-card compact-metric">
+        <text class="metric-value">{{newStringingRecords}}</text><text class="metric-label">穿线记录</text>
+      </view>
+      <view class="metric-card anonymous-metric">
+        <text class="metric-value">{{unregisteredOpeners}}</text><text class="metric-label">未注册安装打开</text>
+      </view>
+    </view>
+
+    <view class="chart-section">
+      <view class="chart-heading">
+        <view><text class="section-title">其他数据趋势</text><text class="section-caption">最近 {{rangeDays === 7 ? 7 : 14}} 天 · {{metricLabel}}</text></view>
+      </view>
+      <scroll-view class="metric-picker" scroll-x enhanced show-scrollbar="false">
+        <view class="metric-picker-inner">
+          <view wx:for="{{metricOptions}}" wx:key="key" class="metric-choice {{metricKey === item.key ? 'active' : ''}}" data-metric="{{item.key}}" bindtap="selectMetric">{{item.label}}</view>
+        </view>
+      </scroll-view>
+      <view wx:if="{{barRows.length}}" class="chart">
+        <view class="bar-list">
+          <view wx:for="{{barRows}}" wx:key="date" class="bar-column">
+            <text class="bar-value">{{item.count || ''}}</text>
+            <view class="bar-stage"><view class="bar {{item.count ? 'has-value' : ''}}" style="height: {{item.barHeight}}rpx"></view></view>
+            <text class="bar-date">{{item.label}}</text>
+          </view>
+        </view>
+      </view>
+      <view wx:else class="empty-chart">
+        <text class="empty-title">暂无趋势数据</text>
+        <text class="empty-copy">当前周期没有可展示的记录</text>
+      </view>
+    </view>
+
+    <view class="definitions">
+      <view class="definitions-toggle" bindtap="toggleDefinitions">
+        <text>统计口径</text><text class="definition-chevron">{{showDefinitions ? '收起' : '查看'}}</text>
+      </view>
+      <view wx:if="{{showDefinitions}}" class="definitions-body">
+        <text>日活按北京时间统计当天进入前台并成功上报的有效登录账号，同一账号多设备只计一次。日均只计算所选范围内已有统计的往日。</text>
+        <text>未注册打开按匿名安装标识去重，同一人多设备或重装可能重复。注册后该安装会从未注册统计中排除。</text>
+        <text>新增注册按账号创建时间统计，包含后来删除的账号。累计有效用户按创建和删除时间回算；其他业务新增排除已删除对象。</text>
+      </view>
+    </view>
+    <text class="updated">更新时间 {{generatedAt}}</text>
+  </block>
+</scroll-view>

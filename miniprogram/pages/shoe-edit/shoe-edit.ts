@@ -155,11 +155,17 @@ Component({
       wx.previewImage({
         urls: [imageUrl],
         current: imageUrl,
+        showmenu: false,
       })
     },
     onBrandInput(event: InputEvent) {
       this.setData({
         'draft.brand': event.detail.value,
+      })
+    },
+    onNameInput(event: InputEvent) {
+      this.setData({
+        'draft.name': event.detail.value,
       })
     },
     onModelInput(event: InputEvent) {
@@ -194,18 +200,18 @@ Component({
       })
     },
     async submitShoe() {
+      if (this.data.saving) {
+        return
+      }
+
       const draft = this.data.draft
-      const name = draft.name || [draft.brand, draft.model].filter(Boolean).join(' ').trim()
+      const name = draft.name.trim() || draft.model.trim() || draft.brand.trim()
 
       if (!name) {
         wx.showToast({
           title: '请填写品牌和型号',
           icon: 'none',
         })
-        return
-      }
-
-      if (this.data.saving) {
         return
       }
 

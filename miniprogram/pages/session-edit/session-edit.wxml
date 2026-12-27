@@ -1,9 +1,16 @@
-<navigation-bar title="{{titleText}}" back="{{true}}" color="#0d1728" background="transparent"></navigation-bar>
 <view class="page edit-page">
+  <navigation-bar title="{{titleText}}" back="{{true}}" color="#0d1728" background="transparent"></navigation-bar>
   <scroll-view class="edit-scroll" scroll-y>
-    <view class="edit-content">
+    <view wx:if="{{!isPageReady}}" class="edit-content">
+      <text>记录加载中，若加载失败可重试</text>
+      <button bindtap="retryRouteSession">重新加载记录</button>
+    </view>
+    <view wx:else class="edit-content">
       <view class="edit-hero">
         <text class="edit-title">{{titleText}}</text>
+        <button wx:if="{{!sessionId}}" class="record-preferences-link" hover-class="control-pressed" disabled="{{saving || choosingLocation || settingsStatus === 'loading'}}" bindtap="goRecordPreferences">
+          <view class="record-preferences-label">记录偏好 ›</view>
+        </button>
       </view>
 
   <view class="field-group">
@@ -31,7 +38,7 @@
       <button class="choice-option {{!isCustomDuration && draft.durationMinutes === 120 ? 'active' : ''}}" bindtap="selectOneTwentyMinutes">2</button>
       <button class="choice-option {{!isCustomDuration && draft.durationMinutes === 180 ? 'active' : ''}}" bindtap="selectThreeHours">3</button>
       <view class="duration-custom-card {{isCustomDuration ? 'active' : ''}}">
-        <input value="{{customDuration}}" type="number" placeholder="自定义" bindinput="onDurationInput" />
+        <input value="{{customDuration}}" type="digit" placeholder="自定义" bindinput="onDurationInput" />
       </view>
     </view>
   </view>
@@ -57,27 +64,46 @@
     </view>
   </view>
 
+  <view wx:if="{{!sessionConfigReady}}" class="court-error">
+    <text>类型配置尚未就绪</text><button bindtap="loadSessionConfig" disabled="{{saving}}">重试</button>
+  </view>
   <view class="field-grid">
-    <view class="input-card">
-      <text>场地</text>
-      <input value="{{draft.courtName}}" placeholder="球场" bindinput="onCourtInput" />
+    <view class="clearable-field">
+      <button class="input-card court-selector {{draft.courtName || draft.courtLocation ? 'has-field-clear' : ''}}" bindtap="chooseCourt" loading="{{choosingLocation}}" disabled="{{saving || choosingLocation}}" hover-class="court-pressed" aria-label="在地图中选择球场">
+        <text class="court-field-label">场地</text>
+        <view class="court-copy">
+          <text class="court-name {{!draft.courtName ? 'court-placeholder' : ''}}">{{draft.courtName || '地图选择球场（选填）'}}</text>
+          <text wx:if="{{draft.courtLocation.address}}" class="court-address">{{draft.courtLocation.address}}</text>
+        </view>
+        <text wx:if="{{!draft.courtName && !draft.courtLocation}}" class="court-chevron">›</text>
+      </button>
+      <button wx:if="{{draft.courtName || draft.courtLocation}}" class="field-clear" bindtap="clearCourt" disabled="{{saving || choosingLocation}}" aria-label="清除打球场地">×</button>
+    </view>
+    <view wx:if="{{visibleRecentCourts.length && recommendationsStatus === 'ready' && settingsStatus === 'ready'}}" class="court-shortcuts">
+      <button wx:for="{{visibleRecentCourts}}" wx:key="key" class="court-shortcut" data-index="{{index}}" bindtap="chooseRecentShortcut" disabled="{{saving || choosingLocation}}" hover-class="court-pressed" aria-label="选择{{item.courtName}}">{{item.courtName}}</button>
     </view>
     <view class="input-card">
       <text>花费</text>
       <input value="{{costInput}}" type="digit" placeholder="0" bindinput="onCostInput" />
     </view>
-    <picker range="{{racketNames}}" value="{{racketPickerIndex}}" bindchange="onRacketChange">
-      <view class="input-card">
-        <text>球拍</text>
-        <view class="picker-inline">{{draft.racketName || '选择球拍'}}</view>
-      </view>
-    </picker>
-    <picker range="{{shoeNames}}" value="{{shoePickerIndex}}" bindchange="onShoeChange">
-      <view class="input-card">
-        <text>球鞋</text>
-        <view class="picker-inline">{{draft.shoeName || '选择球鞋'}}</view>
-      </view>
-    </picker>
+    <view class="input-card equipment-card clearable-field {{draft.racketId || draft.racketName ? 'has-field-clear' : ''}}">
+      <picker class="equipment-picker" range="{{racketNames}}" value="{{racketPickerIndex}}" bindchange="onRacketChange" disabled="{{saving}}">
+        <view class="equipment-picker-row">
+          <text>球拍</text>
+          <view class="picker-inline">{{draft.racketName || '选择球拍（选填）'}}</view>
+        </view>
+      </picker>
+      <button wx:if="{{draft.racketId || draft.racketName}}" class="field-clear" bindtap="clearRacketSelection" disabled="{{saving}}" aria-label="清除球拍">×</button>
+    </view>
+    <view class="input-card equipment-card clearable-field {{draft.shoeId || draft.shoeName ? 'has-field-clear' : ''}}">
+      <picker class="equipment-picker" range="{{shoeNames}}" value="{{shoePickerIndex}}" bindchange="onShoeChange" disabled="{{saving}}">
+        <view class="equipment-picker-row">
+          <text>球鞋</text>
+          <view class="picker-inline">{{draft.shoeName || '选择球鞋（选填）'}}</view>
+        </view>
+      </picker>
+      <button wx:if="{{draft.shoeId || draft.shoeName}}" class="field-clear" bindtap="clearShoeSelection" disabled="{{saving}}" aria-label="清除球鞋">×</button>
+    </view>
     <view class="input-card">
       <text>搭档</text>
       <input value="{{draft.partner}}" placeholder="搭档姓名，可不填" bindinput="onPartnerInput" />
@@ -112,6 +138,38 @@
   </scroll-view>
 
   <view class="bottom-action-area">
-    <button class="submit-button" loading="{{saving}}" disabled="{{saving}}" bindtap="submitSession">保存</button>
+    <button class="submit-button" loading="{{saving}}" disabled="{{saving || choosingLocation || showCourtPicker || !isPageReady || !sessionConfigReady}}" bindtap="submitSession">保存</button>
+  </view>
+</view>
+
+<view wx:if="{{showCourtPicker}}" class="court-picker-mask" bindtap="closeCourtPicker" catchtouchmove="noop">
+  <view class="court-picker-sheet" catchtap="noop" style="margin-bottom: {{courtKeyboardHeight}}px; max-height: calc(90vh - {{courtKeyboardHeight}}px);">
+    <view class="court-picker-header">
+      <text class="court-picker-title">选择球场</text>
+      <button class="court-picker-close" bindtap="closeCourtPicker" disabled="{{choosingLocation}}" aria-label="关闭">×</button>
+    </view>
+    <view class="court-input-row">
+      <input class="court-name-input" value="{{courtNameInput}}" placeholder="输入球场名称，也可从最近使用中选择" maxlength="-1" confirm-type="done" bindinput="onCourtNameInput" bindconfirm="confirmCourtName" disabled="{{choosingLocation}}" adjust-position="{{false}}" bindkeyboardheightchange="onCourtKeyboardHeightChange" />
+      <button wx:if="{{courtNameInput}}" class="court-input-clear" bindtap="clearCourtNameInput" disabled="{{choosingLocation}}" aria-label="清除输入">×</button>
+    </view>
+    <button class="court-map-entry" bindtap="chooseCourt" loading="{{choosingLocation}}" disabled="{{choosingLocation}}" hover-class="court-pressed">
+      <view><text class="court-map-title">在地图中搜索</text><text class="court-map-subtitle">选择具体位置，保存球场地址</text></view>
+      <text class="court-chevron">›</text>
+    </button>
+    <scroll-view wx:if="{{!sessionId && (courtPickerOptions.length || recommendationsStatus === 'error' || settingsStatus === 'error')}}" class="court-options-scroll" scroll-y style="height: {{courtPickerOptions.length * 120 + (courtPickerOptions.length ? 48 : 0) + (recommendationsStatus === 'error' ? 72 : 0) + (settingsStatus === 'error' ? 72 : 0)}}rpx;">
+      <view wx:if="{{!sessionId && courtPickerOptions.length}}" class="court-picker-recents">
+        <text class="court-picker-label">最近使用</text>
+        <button wx:for="{{courtPickerOptions}}" wx:key="key" data-index="{{index}}" class="court-picker-option" bindtap="chooseRecentCourt" disabled="{{choosingLocation}}" hover-class="court-pressed">
+          <view class="court-copy"><text class="court-option-name">{{item.courtName}}</text><text wx:if="{{item.courtLocation.address}}" class="court-address">{{item.courtLocation.address}}</text></view>
+          <text class="court-option-action">选择</text>
+        </button>
+      </view>
+      <view wx:if="{{!sessionId && recommendationsStatus === 'error'}}" class="court-picker-error"><text>最近球场加载失败</text><button bindtap="loadCourtRecommendations" disabled="{{choosingLocation}}">重试</button></view>
+      <view wx:if="{{!sessionId && settingsStatus === 'error'}}" class="court-picker-error"><text>默认球场加载失败</text><button bindtap="loadUserSettings" disabled="{{choosingLocation}}">重试</button></view>
+    </scroll-view>
+    <view class="court-picker-footer">
+      <button class="court-skip" bindtap="clearCourt" disabled="{{choosingLocation}}">不填写场地</button>
+      <button class="court-confirm" bindtap="confirmCourtName" disabled="{{choosingLocation}}">确定</button>
+    </view>
   </view>
 </view>

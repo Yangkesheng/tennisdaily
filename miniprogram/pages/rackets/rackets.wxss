@@ -1,3 +1,5 @@
+@import "../../templates/stringing-usage.wxss";
+
 .rackets-page {
   min-height: 100vh;
   padding: 34rpx 28rpx calc(180rpx + env(safe-area-inset-bottom));
@@ -144,18 +146,6 @@
 
 .status-badge.retired {
   background: rgba(13, 23, 40, 0.34);
-}
-
-.stringing-line {
-  display: block;
-  margin-top: 12rpx;
-  color: rgba(13, 23, 40, 0.56);
-  font-size: 24rpx;
-  font-weight: 800;
-  line-height: 1.25;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .usage-grid {

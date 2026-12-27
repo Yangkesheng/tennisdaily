@@ -132,6 +132,7 @@ Page({
     wx.previewImage({
       urls: [imageUrl],
       current: imageUrl,
+      showmenu: false,
     })
   },
   goEdit() {

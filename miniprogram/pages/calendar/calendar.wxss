@@ -434,28 +434,44 @@
   font-weight: 700;
 }
 
-.overview-label-row {
+.overview-cost-item {
+  position: relative;
+}
+
+.overview-value-wrap {
   display: flex;
-  align-items: center;
-  gap: 8rpx;
+  align-items: flex-end;
   max-width: 100%;
-  margin-top: 10rpx;
 }
 
-.overview-label-row .overview-label {
-  margin-top: 0;
+.overview-value-wrap .overview-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.expense-eye {
+.overview-unit {
   flex: none;
-  color: rgba(13, 23, 40, 0.48);
-  font-size: 22rpx;
-  font-weight: 800;
-  line-height: 1;
+  margin-left: 6rpx;
+  margin-bottom: 4rpx;
+  color: #05070c;
+  font-size: 24rpx;
+  font-weight: 700;
 }
 
-.expense-eye:active {
-  opacity: 0.62;
+.overview-cost-item .overview-label {
+  white-space: nowrap;
+}
+
+.overview-cost-item .expense-eye {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 88rpx;
+  min-width: 0;
+  height: 88rpx;
+  margin: 0;
+  padding: 0;
 }
 
 .bar-chart {

@@ -1,13 +1,6 @@
 .weui-navigation-bar {
   --weui-FG-0:rgba(0,0,0,.9);
-  --height: 44px;
   --left: 16px;
-}
-.weui-navigation-bar .android {
-  --height: 48px;
-}
-
-.weui-navigation-bar {
   overflow: hidden;
   color: var(--weui-FG-0);
   flex: none;
@@ -17,29 +10,43 @@
   position: relative;
   top: 0;
   left: 0;
-  height: calc(var(--height) + env(safe-area-inset-top));
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--nav-top);
+  padding-top: max(var(--nav-top), env(safe-area-inset-top, 0px));
+  padding-right: var(--menu-space);
   width: 100%;
   box-sizing: border-box;
 }
 
 .weui-navigation-bar__left {
   position: relative;
+  flex: none;
+  width: var(--menu-space);
+  max-width: calc(100% - 120px);
+  min-width: 48px;
   padding-left: var(--left);
   display: flex;
   flex-direction: row;
-  align-items: flex-start;
-  height: 100%;
+  align-items: center;
+  height: var(--height);
   box-sizing: border-box;
 }
 
+.weui-navigation-bar__inner.has-right-slot .weui-navigation-bar__left {
+  width: 48px;
+  min-width: 48px;
+}
+
 .weui-navigation-bar__btn_goback_wrapper {
-  padding: 11px 18px 11px 16px;
-  margin: -11px -18px -11px -16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 44px;
+  margin-left: -16px;
 }
 
 .weui-navigation-bar__btn_goback_wrapper.weui-active {
@@ -49,8 +56,8 @@
 .weui-navigation-bar__btn_goback {
   width: 12px;
   height: 12px;
-  border-left: 2px solid var(--weui-FG-0);
-  border-bottom: 2px solid var(--weui-FG-0);
+  border-left: 2px solid var(--navigation-back-color, var(--weui-FG-0));
+  border-bottom: 2px solid var(--navigation-back-color, var(--weui-FG-0));
   transform: rotate(45deg);
 }
 
@@ -64,7 +71,28 @@
   justify-content: center;
   font-weight: bold;
   flex: 1;
-  height: 100%;
+  min-width: 0;
+  height: var(--height);
+  white-space: nowrap;
+}
+
+.weui-navigation-bar__title {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.weui-navigation-bar__right {
+  display: flex;
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  height: var(--height);
+  white-space: nowrap;
 }
 
 .weui-navigation-bar__loading {

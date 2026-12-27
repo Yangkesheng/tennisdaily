@@ -1,10 +1,12 @@
 import type { Racket } from '../../models/racket'
+import { createStringingUsageView } from '../../utils/stringing-usage'
 import { deleteRacketFromApi, listRacketsFromApi } from '../../services/racket-api-service'
 
 interface RacketView extends Racket {
   statusLabel: string
   statusClass: string
   stringingText: string
+  stringingUsage: ReturnType<typeof createStringingUsageView>
 }
 
 interface RacketsData {
@@ -42,6 +44,7 @@ const createRacketView = (racket: Racket): RacketView => {
     statusLabel: racket.status === 1 ? '主力' : racket.status === 3 ? '退役' : '在用',
     statusClass: racket.status === 1 ? 'primary' : racket.status === 3 ? 'retired' : 'active',
     stringingText: getStringingText(racket),
+    stringingUsage: createStringingUsageView(racket),
   }
 }
 
@@ -111,6 +114,8 @@ Component({
         })
       }
     },
+    // The chart owns horizontal swipes within its own bounds.
+    onStringingChartTouch() {},
     onTouchStart(event: WechatMiniprogram.TouchEvent) {
       const touch = event.touches[0]
       if (!touch) {

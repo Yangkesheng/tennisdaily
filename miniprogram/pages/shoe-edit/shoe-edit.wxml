@@ -20,6 +20,10 @@
       </view>
 
       <view class="field-grid">
+        <view class="input-card">
+          <text>别名</text>
+          <input value="{{draft.name}}" maxlength="100" placeholder="选填，如：白色训练鞋" bindinput="onNameInput" />
+        </view>
         <view wx:if="{{!hasSelectedLibrary}}" class="input-card">
           <text>品牌</text>
           <input value="{{draft.brand}}" placeholder="Nike" bindinput="onBrandInput" />

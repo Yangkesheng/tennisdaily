@@ -1,3 +1,4 @@
+import type { CourtRecommendations } from '../models/court'
 import type {
   SessionCalendar,
   SessionCalendarChartItem,
@@ -232,4 +233,9 @@ export const getSessionStatsRemote = async (): Promise<SessionStats> => {
   return request<SessionStats>({
     url: '/api/stats/month',
   })
+}
+
+export const getCourtRecommendationsFromApi = async (): Promise<CourtRecommendations> => {
+  await ensureLogin()
+  return request<CourtRecommendations>({ url: '/api/sessions/court-recommendations' })
 }
