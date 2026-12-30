@@ -1,128 +1,182 @@
 <view class="login-theme">
   <view class="login-screen">
-    <view class="court-atmosphere" aria-hidden="true">
-      <view class="court-arc"></view>
-      <view class="court-baseline"></view>
-      <view class="court-sideline"></view>
-    </view>
+    <view class="login-atmosphere" aria-hidden="true"></view>
 
-    <navigation-bar title="" back="{{false}}" color="inherit" background="transparent"></navigation-bar>
+    <navigation-bar
+      title=""
+      back="{{true}}"
+      delta="{{0}}"
+      color="inherit"
+      background="transparent"
+      bindback="backToExperience"
+    ></navigation-bar>
 
     <scroll-view class="login-scroll" scroll-y>
       <view class="login-body">
         <view wx:if="{{!needsNickname}}" class="stage-view stage-login">
           <view class="login-hero">
-            <view class="brand-mark brand-mark--hero" aria-hidden="true">
-              <view class="brand-mark-line"></view>
-              <view class="brand-mark-stem"></view>
-            </view>
+            <image
+              class="brand-icon"
+              src="/assets/app-icon.png"
+              mode="aspectFit"
+              aria-hidden="true"
+            />
             <text class="brand-name brand-name--hero">TENNIS DAY</text>
-            <text class="hero-title">记录每一次上场</text>
+          </view>
+
+          <view class="login-actions">
+            <button
+              wx:if="{{agreed}}"
+              id="login-agree-btn"
+              class="primary-button {{isLoggingIn ? 'is-disabled' : ''}}"
+              hover-class="primary-button-pressed"
+              hover-stay-time="80"
+              open-type="agreePrivacyAuthorization"
+              bindagreeprivacyauthorization="onAgreePrivacyAuthorization"
+              bindtap="onWechatLogin"
+              loading="{{isLoggingIn}}"
+              disabled="{{isLoggingIn}}"
+            >
+              {{isLoggingIn ? '登录中...' : '微信一键登录'}}
+            </button>
+            <button
+              wx:else
+              class="primary-button {{isLoggingIn ? 'is-disabled' : ''}}"
+              hover-class="primary-button-pressed"
+              hover-stay-time="80"
+              bindtap="onWechatLogin"
+              loading="{{isLoggingIn}}"
+              disabled="{{isLoggingIn}}"
+            >
+              {{isLoggingIn ? '登录中...' : '微信一键登录'}}
+            </button>
+
+            <button
+              class="secondary-button"
+              hover-class="secondary-button-pressed"
+              hover-stay-time="80"
+              bindtap="backToExperience"
+              disabled="{{isLoggingIn}}"
+            >
+              暂不登录
+            </button>
+
+            <view class="agreement-row {{agreementShake ? 'is-shaking' : ''}} {{agreementHighlight ? 'is-highlighted' : ''}}">
+              <view
+                class="agreement-check-hit"
+                bindtap="toggleAgreement"
+                aria-role="checkbox"
+                aria-checked="{{agreed}}"
+                aria-label="{{agreed ? '取消同意隐私保护指引' : '勾选同意隐私保护指引'}}"
+              >
+                <view class="agreement-checkbox {{agreed ? 'is-checked' : ''}}" aria-hidden="true">
+                  <view wx:if="{{agreed}}" class="agreement-checkmark"></view>
+                </view>
+              </view>
+              <view class="agreement-copy" bindtap="toggleAgreement">
+                <text class="agreement-text">我已阅读、理解并明确同意</text>
+                <text
+                  class="agreement-link"
+                  catchtap="openPrivacyPolicy"
+                  aria-role="link"
+                >《隐私保护指引》</text>
+              </view>
+            </view>
           </view>
         </view>
 
         <view wx:else class="stage-view stage-nickname">
-          <view class="brand-header">
-            <view class="brand-mark" aria-hidden="true">
-              <view class="brand-mark-line"></view>
-              <view class="brand-mark-stem"></view>
-            </view>
-            <text class="brand-name">TENNIS DAY</text>
+          <view class="nickname-hero">
+            <image
+              class="brand-icon"
+              src="/assets/app-icon.png"
+              mode="aspectFit"
+              aria-hidden="true"
+            />
+            <text class="nickname-heading">取个昵称</text>
           </view>
 
-          <view class="nickname-stage-body">
-            <view class="identity-avatar {{nicknameLength > 0 ? 'has-value' : ''}}" aria-hidden="true">
-              <text class="identity-avatar-text">{{nicknamePreviewChar}}</text>
-            </view>
-
-            <text class="nickname-heading">取个昵称</text>
-
-            <view class="nickname-surface">
-              <view class="field-label-row">
-                <text class="field-label">昵称</text>
-                <text wx:if="{{nicknameLength > 0}}" class="field-counter">{{nicknameLength}}/20</text>
+          <view class="nickname-form">
+            <view wx:if="{{needsPrivacyAuth}}" class="stage-privacy-card">
+              <view class="stage-privacy-copy">
+                <text>同意</text>
+                <text class="agreement-link" catchtap="openPrivacyPolicy">《隐私保护指引》</text>
+                <text>后可使用微信昵称快捷填充</text>
               </view>
-
-              <view class="nickname-field {{isNicknameFocused ? 'is-focused' : ''}} {{nicknameError ? 'is-error' : ''}}">
-                <input
-                  class="nickname-input"
-                  placeholder-class="nickname-placeholder"
-                  type="text"
-                  maxlength="20"
-                  confirm-type="done"
-                  value="{{nickname}}"
-                  placeholder="输入昵称"
-                  bindinput="onNicknameInput"
-                  bindfocus="onNicknameFocus"
-                  bindconfirm="syncNicknameValue"
-                  bindblur="onNicknameBlur"
-                />
+              <view class="stage-privacy-actions">
                 <button
-                  wx:if="{{nicknameLength > 0 && !isSavingNickname}}"
-                  class="clear-button"
-                  hover-class="clear-button-pressed"
-                  hover-stay-time="80"
-                  catchtap="clearNickname"
-                  aria-label="清空昵称"
-                >
-                  <text class="clear-button-glyph" aria-hidden="true">×</text>
-                </button>
+                  id="stage2-privacy-agree-btn"
+                  class="stage-privacy-agree"
+                  open-type="agreePrivacyAuthorization"
+                  bindagreeprivacyauthorization="onStage2AgreePrivacy"
+                  bindtap="onStage2AgreePrivacy"
+                >同意并继续</button>
+                <button
+                  class="stage-privacy-dismiss"
+                  bindtap="onStage2RejectPrivacy"
+                >暂不授权</button>
               </view>
-
-              <text wx:if="{{nicknameError}}" class="field-error" aria-role="alert">{{nicknameError}}</text>
             </view>
+
+            <view class="field-label-row">
+              <text class="field-label">昵称</text>
+              <text wx:if="{{nicknameLength > 0}}" class="field-counter">{{nicknameLength}}/20</text>
+            </view>
+
+            <view class="nickname-field {{isNicknameFocused ? 'is-focused' : ''}} {{nicknameError ? 'is-error' : ''}}">
+              <input
+                class="nickname-input"
+                placeholder-class="nickname-placeholder"
+                type="nickname"
+                maxlength="20"
+                confirm-type="done"
+                value="{{nickname}}"
+                placeholder="输入昵称"
+                bindinput="onNicknameInput"
+                bindchange="syncNicknameValue"
+                bindfocus="onNicknameFocus"
+                bindconfirm="syncNicknameValue"
+                bindblur="onNicknameBlur"
+              />
+              <button
+                wx:if="{{nicknameLength > 0 && !isSavingNickname}}"
+                class="clear-button"
+                hover-class="clear-button-pressed"
+                hover-stay-time="80"
+                catchtap="clearNickname"
+                aria-label="清空昵称"
+              >
+                <text class="clear-button-glyph" aria-hidden="true">×</text>
+              </button>
+            </view>
+
+            <text wx:if="{{nicknameError}}" class="field-error" aria-role="alert">{{nicknameError}}</text>
+          </view>
+
+          <view class="login-actions login-actions--nickname">
+            <button
+              class="primary-button {{isSavingNickname ? 'is-disabled' : ''}}"
+              hover-class="primary-button-pressed"
+              hover-stay-time="80"
+              bindtap="enterWithNickname"
+              loading="{{isSavingNickname}}"
+              disabled="{{isSavingNickname}}"
+            >
+              {{isSavingNickname ? '进入中...' : '开始使用'}}
+            </button>
+
+            <button
+              class="secondary-button"
+              hover-class="secondary-button-pressed"
+              hover-stay-time="80"
+              bindtap="backToExperience"
+              disabled="{{isSavingNickname}}"
+            >
+              暂不设置
+            </button>
           </view>
         </view>
       </view>
     </scroll-view>
-
-    <view class="login-footer">
-      <view class="login-footer-inner">
-        <button
-          wx:if="{{!needsNickname}}"
-          class="primary-button {{isLoggingIn ? 'is-disabled' : ''}}"
-          hover-class="primary-button-pressed"
-          hover-stay-time="80"
-          bindtap="onLogin"
-          loading="{{isLoggingIn}}"
-          disabled="{{isLoggingIn}}"
-        >
-          {{isLoggingIn ? '登录中...' : '微信登录'}}
-        </button>
-        <button
-          wx:else
-          class="primary-button {{isSavingNickname ? 'is-disabled' : ''}}"
-          hover-class="primary-button-pressed"
-          hover-stay-time="80"
-          bindtap="enterWithNickname"
-          loading="{{isSavingNickname}}"
-          disabled="{{isSavingNickname}}"
-        >
-          {{isSavingNickname ? '进入中...' : '开始使用'}}
-        </button>
-
-        <button
-          class="secondary-button"
-          hover-class="secondary-button-pressed"
-          hover-stay-time="80"
-          bindtap="backToExperience"
-          disabled="{{isLoggingIn || isSavingNickname}}"
-        >
-          {{needsNickname ? '暂不设置' : '暂不登录'}}
-        </button>
-
-        <view wx:if="{{!needsNickname}}" class="policy-footnote">
-          <text class="policy-footnote-text">登录需同意</text>
-          <text class="policy-footnote-link" bindtap="openPrivacyPolicy" aria-role="link">《隐私保护指引》</text>
-        </view>
-      </view>
-    </view>
   </view>
-
-  <privacy-dialog
-    visible="{{showPrivacyDialog}}"
-    bindaccept="onAcceptPrivacy"
-    bindreject="onRejectPrivacy"
-    bindopenpolicy="openPrivacyPolicy"
-  ></privacy-dialog>
 </view>

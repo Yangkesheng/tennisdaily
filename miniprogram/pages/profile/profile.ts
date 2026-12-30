@@ -61,13 +61,41 @@ const createGuestDashboardState = () => ({
 })
 
 let profileRefreshSeq = 0
+let isLoginModalOpen = false
 
-const formatMoneyText = (value: number) => {
+const promptLoginModal = () => {
+  if (isLoginModalOpen) {
+    return
+  }
+
+  isLoginModalOpen = true
+  wx.showModal({
+    title: '您还未登录',
+    content: '请先登录再进行操作',
+    cancelText: '取消',
+    confirmText: '立即登录',
+    confirmColor: '#285aa6',
+    success: (res) => {
+      isLoginModalOpen = false
+      if (res.confirm) {
+        redirectToLogin()
+      }
+    },
+    fail: () => {
+      isLoginModalOpen = false
+    },
+    complete: () => {
+      isLoginModalOpen = false
+    },
+  })
+}
+
+const formatMoneyText = (value: number, fractionDigits = 1) => {
   if (!value) {
     return '0'
   }
 
-  return Number.isInteger(value) ? `${value}` : value.toFixed(1)
+  return Number.isInteger(value) ? `${value}` : value.toFixed(fractionDigits)
 }
 
 const getPlayingYearsText = (value?: number | null) => {
@@ -147,7 +175,7 @@ Component({
           playingYearsText: getPlayingYearsText(user.startPlayingDate),
           dashboard,
           shoeDashboard,
-          gearTotalCostText: formatMoneyText(dashboard.totalCost + shoeDashboard.totalCost),
+          gearTotalCostText: formatMoneyText(dashboard.totalCost + shoeDashboard.totalCost, 2),
           isAdmin: permissions.isAdmin,
         })
       } catch (error) {
@@ -172,6 +200,10 @@ Component({
       })
     },
     goLogin() {
+      if (getToken()) {
+        return
+      }
+
       redirectToLogin()
     },
     ensureUserLoggedIn() {
@@ -179,7 +211,7 @@ Component({
         return true
       }
 
-      redirectToLogin()
+      promptLoginModal()
       return false
     },
     goRecords() {

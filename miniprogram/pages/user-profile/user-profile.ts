@@ -1,5 +1,6 @@
-import { ensurePrivacyAuthorized, getCurrentUserFromApi, logoutFromApi, requireLoginPage, updateUserProfile, type UserProfile } from '../../services/auth-service'
+import { clearToken, ensurePrivacyAuthorized, getCurrentUserFromApi, logoutFromApi, requireLoginPage, updateUserProfile, type UserProfile } from '../../services/auth-service'
 import { deleteAvatarFromCloudStorage, prepareAvatarForUpload, uploadAvatarToCloudStorage } from '../../services/avatar-upload-service'
+import { getPrivacyNeedAuthorization, requestNativePrivacyAuthorization, subscribePrivacyPrompt } from '../../services/privacy-service'
 import { getUserSettingsFromApi, updateUserSettingsFromApi } from '../../services/user-settings-service'
 
 interface ChooseMediaSuccessResult {
@@ -39,6 +40,7 @@ interface UserProfileData {
   signatureDraft: string
   showNicknameEditor: boolean
   showSignatureEditor: boolean
+  showPrivacyDialog: boolean
   startDateValue: number
   startDateText: string
   startYearOptions: string[]
@@ -101,6 +103,7 @@ Page({
     signatureDraft: '',
     showNicknameEditor: false,
     showSignatureEditor: false,
+    showPrivacyDialog: false,
     startDateValue: 0,
     startDateText: '未设置',
     startYearOptions: [],
@@ -113,8 +116,32 @@ Page({
   refreshSeq: 0,
   nicknameInputValue: '',
   signatureInputValue: '',
+  unsubscribePrivacyPrompt: null as (() => void) | null,
+  pendingPrivacyAction: '' as '' | 'nickname',
   onShow() {
+    this.ensurePrivacySubscription()
     this.refreshUser()
+  },
+  onHide() {
+    this.cleanupPrivacySubscription()
+  },
+  onUnload() {
+    this.cleanupPrivacySubscription()
+  },
+  ensurePrivacySubscription() {
+    this.cleanupPrivacySubscription()
+    this.unsubscribePrivacyPrompt = subscribePrivacyPrompt(() => {
+      if (!this.data.showPrivacyDialog) {
+        this.setData({ showPrivacyDialog: true })
+      }
+    })
+  },
+  cleanupPrivacySubscription() {
+    if (this.unsubscribePrivacyPrompt) {
+      this.unsubscribePrivacyPrompt()
+      this.unsubscribePrivacyPrompt = null
+    }
+    this.pendingPrivacyAction = ''
   },
   async refreshUser() {
     if (requireLoginPage()) {
@@ -166,7 +193,19 @@ Page({
       }
     }
   },
-  openNicknameEditor() {
+  presentNicknameEditor() {
+    const currentUser = this.data.user
+    if (!currentUser) {
+      return
+    }
+
+    this.nicknameInputValue = currentUser.nickname || ''
+    this.setData({
+      nicknameDraft: currentUser.nickname || '',
+      showNicknameEditor: true,
+    })
+  },
+  async openNicknameEditor() {
     const currentUser = this.data.user
     if (!currentUser) {
       wx.showToast({
@@ -176,10 +215,39 @@ Page({
       return
     }
 
-    this.nicknameInputValue = currentUser.nickname || ''
-    this.setData({
-      nicknameDraft: currentUser.nickname || '',
-      showNicknameEditor: true,
+    const needAuth = await getPrivacyNeedAuthorization()
+    if (needAuth) {
+      this.ensurePrivacySubscription()
+      this.pendingPrivacyAction = 'nickname'
+      this.setData({ showPrivacyDialog: true })
+      requestNativePrivacyAuthorization()
+      return
+    }
+
+    this.presentNicknameEditor()
+  },
+  onAcceptPrivacy() {
+    const pendingAction = this.pendingPrivacyAction
+    this.pendingPrivacyAction = ''
+    this.setData({ showPrivacyDialog: false })
+    if (pendingAction === 'nickname') {
+      this.presentNicknameEditor()
+    }
+  },
+  onRejectPrivacy() {
+    const pendingAction = this.pendingPrivacyAction
+    this.pendingPrivacyAction = ''
+    this.setData({ showPrivacyDialog: false })
+    if (pendingAction === 'nickname') {
+      wx.showToast({
+        title: '同意隐私保护指引后可使用微信昵称',
+        icon: 'none',
+      })
+    }
+  },
+  openPrivacyPolicy() {
+    wx.navigateTo({
+      url: '/pages/privacy/privacy',
     })
   },
   closeNicknameEditor() {
@@ -480,6 +548,8 @@ Page({
           await logoutFromApi()
         } catch {
           // 即使后端退出失败，也清除本地登录态
+        } finally {
+          clearToken()
         }
 
         wx.redirectTo({

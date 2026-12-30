@@ -27,6 +27,7 @@ export const trackAppOpen = async (): Promise<void> => {
         url: '/api/analytics/app-open/identify',
         method: 'POST',
         data: { installationId },
+        skipAuthRedirect: true,
       })
       return
     }

@@ -126,14 +126,17 @@ export const ensurePrivacyAuthorized = (): Promise<void> => {
 
 export const logoutFromApi = async (): Promise<void> => {
   const token = getToken()
-  if (token) {
-    await request<WechatMiniprogram.IAnyObject>({
-      url: '/api/auth/logout',
-      method: 'POST',
-    })
+  try {
+    if (token) {
+      await request<WechatMiniprogram.IAnyObject>({
+        url: '/api/auth/logout',
+        method: 'POST',
+        skipAuthRedirect: true,
+      })
+    }
+  } finally {
+    clearToken()
   }
-
-  clearToken()
 }
 
 export const redirectToLogin = () => {

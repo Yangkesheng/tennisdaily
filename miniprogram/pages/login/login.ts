@@ -1,8 +1,17 @@
 import { ensurePrivacyAuthorized, getCurrentUserFromApi, getToken, loginWithWechat, updateUserProfile } from '../../services/auth-service'
 import { trackAppOpen } from '../../services/app-analytics-service'
+import {
+  getPrivacyNeedAuthorization,
+  markPrivacyAcceptedLocally,
+  openOfficialPrivacyContract,
+  rejectPendingPrivacyAuthorization,
+  requestNativePrivacyAuthorization,
+  resolvePendingPrivacyAuthorization,
+  subscribePrivacyPrompt,
+} from '../../services/privacy-service'
 
-const PRIVACY_ACCEPTED_STORAGE_KEY = 'privacy_policy_accepted_20261117'
 const MAX_NICKNAME_LENGTH = 20
+const AGREEMENT_SHAKE_DURATION_MS = 420
 const GUEST_ACCESSIBLE_ROUTES = new Set([
   'pages/index/index',
   'pages/calendar/calendar',
@@ -50,12 +59,20 @@ interface LoginData {
   isLoggingIn: boolean
   isSavingNickname: boolean
   needsNickname: boolean
+  needsPrivacyAuth: boolean
+  agreed: boolean
+  agreementHighlight: boolean
+  agreementShake: boolean
   nickname: string
   nicknameLength: number
-  nicknamePreviewChar: string
   nicknameError: string
   isNicknameFocused: boolean
-  showPrivacyDialog: boolean
+}
+
+interface LoginInstanceExtras {
+  nicknameInputValue: string
+  agreementShakeTimer?: ReturnType<typeof setTimeout>
+  unsubscribePrivacyPrompt?: () => void
 }
 
 interface NicknameInputEvent {
@@ -64,42 +81,155 @@ interface NicknameInputEvent {
   }
 }
 
-const getNicknamePreviewChar = (value: string): string => {
-  const trimmed = value.trim()
-  if (!trimmed) {
-    return 'T'
-  }
-  return Array.from(trimmed)[0] || 'T'
-}
-
 const getNicknameLength = (value: string): number => {
   return Math.min(MAX_NICKNAME_LENGTH, Array.from(value).length)
 }
 
-Component<LoginData, {}, WechatMiniprogram.IAnyObject, { nicknameInputValue: string }>({
+const getErrorMessage = (error: unknown, fallback: string): string => {
+  if (error instanceof Error && error.message) {
+    return error.message
+  }
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    const message = (error as { message?: unknown }).message
+    if (typeof message === 'string' && message) {
+      return message
+    }
+  }
+  return fallback
+}
+
+Component<LoginData, {}, WechatMiniprogram.IAnyObject, LoginInstanceExtras>({
   data: {
     isLoggingIn: false,
     isSavingNickname: false,
     needsNickname: false,
+    needsPrivacyAuth: false,
+    agreed: false,
+    agreementHighlight: false,
+    agreementShake: false,
     nickname: '',
     nicknameLength: 0,
-    nicknamePreviewChar: 'T',
     nicknameError: '',
     isNicknameFocused: false,
-    showPrivacyDialog: false,
   } as LoginData,
+  lifetimes: {
+    detached() {
+      this.clearAgreementShakeTimer()
+      this.cleanupPrivacySubscription()
+    },
+  },
   pageLifetimes: {
     show() {
-      if (this.data.isLoggingIn || this.data.isSavingNickname) {
+      if (this.data.isLoggingIn || this.data.isSavingNickname || this.data.agreementShake) {
+        this.clearAgreementShakeTimer()
         this.setData({
           isLoggingIn: false,
           isSavingNickname: false,
+          agreementShake: false,
         })
+      }
+      if (this.data.needsNickname) {
+        this.ensureStage2PrivacySubscription()
+        void this.checkStage2PrivacyAuthorization()
       }
       this.enterHomeIfLoggedIn()
     },
+    hide() {
+      this.clearAgreementShakeTimer()
+      this.cleanupPrivacySubscription()
+      if (this.data.agreementShake) {
+        this.setData({ agreementShake: false })
+      }
+    },
   },
   methods: {
+    clearAgreementShakeTimer() {
+      if (this.agreementShakeTimer !== undefined) {
+        clearTimeout(this.agreementShakeTimer)
+        this.agreementShakeTimer = undefined
+      }
+    },
+    cleanupPrivacySubscription() {
+      if (this.unsubscribePrivacyPrompt) {
+        this.unsubscribePrivacyPrompt()
+        this.unsubscribePrivacyPrompt = undefined
+      }
+    },
+    ensureStage2PrivacySubscription() {
+      if (this.unsubscribePrivacyPrompt) {
+        return
+      }
+      this.unsubscribePrivacyPrompt = subscribePrivacyPrompt(() => {
+        if (!this.data.needsPrivacyAuth) {
+          this.setData({ needsPrivacyAuth: true })
+        }
+      })
+    },
+    async checkStage2PrivacyAuthorization() {
+      const needAuth = await getPrivacyNeedAuthorization()
+      if (!this.data.needsNickname) {
+        return
+      }
+      if (needAuth) {
+        this.ensureStage2PrivacySubscription()
+        this.setData({ needsPrivacyAuth: true })
+        requestNativePrivacyAuthorization()
+      } else if (this.data.needsPrivacyAuth) {
+        this.setData({ needsPrivacyAuth: false })
+      }
+    },
+    onStage2AgreePrivacy() {
+      if (!this.data.needsPrivacyAuth) {
+        return
+      }
+      this.setData({ needsPrivacyAuth: false })
+      resolvePendingPrivacyAuthorization('stage2-privacy-agree-btn')
+    },
+    onStage2RejectPrivacy() {
+      this.setData({ needsPrivacyAuth: false })
+      rejectPendingPrivacyAuthorization()
+    },
+    notifyAgreementRequired() {
+      this.clearAgreementShakeTimer()
+      this.setData({
+        agreementHighlight: true,
+        agreementShake: true,
+      })
+
+      if (typeof wx.vibrateShort === 'function') {
+        try {
+          wx.vibrateShort({ type: 'light' })
+        } catch {
+          // 部分环境不支持轻震动时忽略
+        }
+      }
+
+      wx.showToast({
+        title: '请先阅读并同意《隐私保护指引》',
+        icon: 'none',
+      })
+
+      this.agreementShakeTimer = setTimeout(() => {
+        this.agreementShakeTimer = undefined
+        if (this.data.agreementShake) {
+          this.setData({ agreementShake: false })
+        }
+      }, AGREEMENT_SHAKE_DURATION_MS)
+    },
+    toggleAgreement() {
+      if (this.data.isLoggingIn) {
+        return
+      }
+      const nextAgreed = !this.data.agreed
+      if (nextAgreed) {
+        this.clearAgreementShakeTimer()
+      }
+      this.setData({
+        agreed: nextAgreed,
+        agreementHighlight: nextAgreed ? false : this.data.agreementHighlight,
+        agreementShake: false,
+      })
+    },
     async enterHomeIfLoggedIn() {
       if (!getToken()) {
         return
@@ -113,33 +243,45 @@ Component<LoginData, {}, WechatMiniprogram.IAnyObject, { nicknameInputValue: str
             needsNickname: true,
             nickname: '',
             nicknameLength: 0,
-            nicknamePreviewChar: 'T',
             nicknameError: '',
             isNicknameFocused: false,
           })
+          this.ensureStage2PrivacySubscription()
+          void this.checkStage2PrivacyAuthorization()
           return
         }
 
         leaveLoginPage()
       } catch {
-        // token 无效时停留登录页，用户重新点击微信快捷登录
+        // token 无效时停留登录页，用户重新点击微信一键登录
       }
     },
-    async onLogin() {
+    onAgreePrivacyAuthorization() {
+      if (!this.data.agreed) {
+        return
+      }
+      resolvePendingPrivacyAuthorization('login-agree-btn')
+      void this.onWechatLogin()
+    },
+    async onWechatLogin() {
       if (this.data.isLoggingIn) {
         return
       }
 
-      if (wx.getStorageSync(PRIVACY_ACCEPTED_STORAGE_KEY) !== '1') {
-        this.setData({
-          showPrivacyDialog: true,
-        })
+      if (!this.data.agreed) {
+        this.notifyAgreementRequired()
         return
       }
 
-      this.setData({ isLoggingIn: true })
+      this.clearAgreementShakeTimer()
+      this.setData({
+        isLoggingIn: true,
+        agreementHighlight: false,
+        agreementShake: false,
+      })
 
       try {
+        markPrivacyAcceptedLocally()
         await loginWithWechat()
         void trackAppOpen()
         const user = await getCurrentUserFromApi()
@@ -151,10 +293,11 @@ Component<LoginData, {}, WechatMiniprogram.IAnyObject, { nicknameInputValue: str
             needsNickname: true,
             nickname: '',
             nicknameLength: 0,
-            nicknamePreviewChar: 'T',
             nicknameError: '',
             isNicknameFocused: false,
           })
+          this.ensureStage2PrivacySubscription()
+          void this.checkStage2PrivacyAuthorization()
           wx.showToast({
             title: '请设置昵称',
             icon: 'none',
@@ -174,7 +317,7 @@ Component<LoginData, {}, WechatMiniprogram.IAnyObject, { nicknameInputValue: str
       } catch (error) {
         this.setData({ isLoggingIn: false })
         wx.showToast({
-          title: error instanceof Error ? error.message : '登录失败，请重试',
+          title: getErrorMessage(error, '登录失败，请重试'),
           icon: 'none',
         })
       }
@@ -183,12 +326,11 @@ Component<LoginData, {}, WechatMiniprogram.IAnyObject, { nicknameInputValue: str
       this.setData({ isNicknameFocused: true })
     },
     onNicknameInput(event: NicknameInputEvent) {
-      const value = event.detail.value
+      const value = event.detail?.value ?? ''
       this.nicknameInputValue = value
       const patch: Partial<LoginData> = {
         nickname: value,
         nicknameLength: getNicknameLength(value),
-        nicknamePreviewChar: getNicknamePreviewChar(value),
       }
       if (this.data.nicknameError && value.trim()) {
         patch.nicknameError = ''
@@ -196,22 +338,20 @@ Component<LoginData, {}, WechatMiniprogram.IAnyObject, { nicknameInputValue: str
       this.setData(patch)
     },
     syncNicknameValue(event: NicknameInputEvent) {
-      const value = event.detail.value
+      const value = event.detail?.value ?? ''
       this.nicknameInputValue = value
       this.setData({
         nickname: value,
         nicknameLength: getNicknameLength(value),
-        nicknamePreviewChar: getNicknamePreviewChar(value),
         nicknameError: value.trim() ? '' : this.data.nicknameError,
       })
     },
     onNicknameBlur(event: NicknameInputEvent) {
-      const value = event.detail.value
+      const value = event.detail?.value ?? ''
       this.nicknameInputValue = value
       this.setData({
         nickname: value,
         nicknameLength: getNicknameLength(value),
-        nicknamePreviewChar: getNicknamePreviewChar(value),
         nicknameError: value.trim() ? '' : this.data.nicknameError,
         isNicknameFocused: false,
       })
@@ -224,23 +364,7 @@ Component<LoginData, {}, WechatMiniprogram.IAnyObject, { nicknameInputValue: str
       this.setData({
         nickname: '',
         nicknameLength: 0,
-        nicknamePreviewChar: 'T',
         nicknameError: '',
-      })
-    },
-    onAcceptPrivacy() {
-      this.setData({
-        showPrivacyDialog: false,
-      })
-      this.onLogin()
-    },
-    onRejectPrivacy() {
-      this.setData({
-        showPrivacyDialog: false,
-      })
-      wx.showToast({
-        title: '已取消登录，可继续浏览体验',
-        icon: 'none',
       })
     },
     backToExperience() {
@@ -248,10 +372,13 @@ Component<LoginData, {}, WechatMiniprogram.IAnyObject, { nicknameInputValue: str
         guestFallback: !this.data.needsNickname,
       })
     },
-    openPrivacyPolicy() {
-      wx.navigateTo({
-        url: '/pages/privacy/privacy',
-      })
+    async openPrivacyPolicy() {
+      const opened = await openOfficialPrivacyContract()
+      if (!opened) {
+        wx.navigateTo({
+          url: '/pages/privacy/privacy',
+        })
+      }
     },
     async enterWithNickname() {
       if (this.data.isSavingNickname) {
@@ -293,7 +420,7 @@ Component<LoginData, {}, WechatMiniprogram.IAnyObject, { nicknameInputValue: str
       } catch (error) {
         this.setData({ isSavingNickname: false })
         wx.showToast({
-          title: error instanceof Error ? error.message : '保存失败，请重试',
+          title: getErrorMessage(error, '保存失败，请重试'),
           icon: 'none',
         })
       }

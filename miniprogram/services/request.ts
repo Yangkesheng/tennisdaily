@@ -13,6 +13,7 @@ interface RequestOptions {
   method?: RequestMethod
   data?: WechatMiniprogram.IAnyObject
   auth?: boolean
+  skipAuthRedirect?: boolean
 }
 
 interface CallContainerOptions {
@@ -90,10 +91,30 @@ const isUnauthorizedResponse = (body: ApiResponse<unknown> | undefined) => {
   return body?.message === 'unauthorized' || body?.code === 401 || body?.code === 40101
 }
 
-const handleApiResponse = <T>(body: ApiResponse<T> | undefined, resolve: (value: T) => void, reject: (reason?: Error) => void) => {
+const clearStaleToken = (requestToken: string) => {
+  if (!requestToken) {
+    return
+  }
+
+  if (wx.getStorageSync(TOKEN_STORAGE_KEY) === requestToken) {
+    wx.removeStorageSync(TOKEN_STORAGE_KEY)
+  }
+}
+
+const handleApiResponse = <T>(
+  body: ApiResponse<T> | undefined,
+  resolve: (value: T) => void,
+  reject: (reason?: Error) => void,
+  skipAuthRedirect?: boolean,
+  requestToken = '',
+) => {
   if (!body || body.code !== 0) {
     if (isUnauthorizedResponse(body)) {
-      redirectToLoginForAuth()
+      if (skipAuthRedirect) {
+        clearStaleToken(requestToken)
+      } else {
+        redirectToLoginForAuth()
+      }
     }
 
     reject(new Error(getFriendlyErrorMessage(body?.message || '请求失败')))
@@ -147,7 +168,7 @@ export const request = <T>(options: RequestOptions): Promise<T> => {
             service: CLOUD_SERVICE,
             path: options.url,
           })
-          handleApiResponse(parseApiResponse<T>(res.data), resolve, reject)
+          handleApiResponse(parseApiResponse<T>(res.data), resolve, reject, options.skipAuthRedirect, token)
         },
         fail: (err) => {
           console.error('callContainer failed', {
@@ -167,7 +188,7 @@ export const request = <T>(options: RequestOptions): Promise<T> => {
       data: options.data,
       header: headers,
       success: (res) => {
-        handleApiResponse(parseApiResponse<T>(res.data), resolve, reject)
+        handleApiResponse(parseApiResponse<T>(res.data), resolve, reject, options.skipAuthRedirect, token)
       },
       fail: () => {
         console.error('wx.request failed')

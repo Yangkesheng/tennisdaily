@@ -106,7 +106,7 @@
       </view>
       <view class="gear-copy">
         <text class="gear-name">球拍</text>
-        <text class="secondary-copy">{{dashboard.racketCount}} 把 · 含穿线 ¥{{dashboard.racketCostText}}</text>
+        <text class="secondary-copy">{{dashboard.racketCount}} 把 · 含穿线 ¥{{dashboard.totalCostText}}</text>
       </view>
       <text class="row-chevron">›</text>
     </view>

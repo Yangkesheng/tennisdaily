@@ -92,11 +92,12 @@
       <input
         class="nickname-popup-input"
         placeholder-class="nickname-popup-placeholder"
-        type="text"
+        type="nickname"
         value="{{nicknameDraft}}"
         placeholder="请输入昵称"
         maxlength="20"
         bindinput="onNicknameInput"
+        bindchange="syncNicknameValue"
         bindblur="syncNicknameValue"
         bindconfirm="syncNicknameValue"
       />
@@ -125,4 +126,11 @@
       <button class="save-button {{isSavingSignature ? 'profile-action-disabled' : ''}}" bindtap="saveSignature" loading="{{isSavingSignature}}" disabled="{{isSavingSignature}}">保存签名</button>
     </view>
   </view>
+
+  <privacy-dialog
+    visible="{{showPrivacyDialog}}"
+    bindaccept="onAcceptPrivacy"
+    bindreject="onRejectPrivacy"
+    bindopenpolicy="openPrivacyPolicy"
+  ></privacy-dialog>
 </view>

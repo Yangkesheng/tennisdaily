@@ -1,36 +1,41 @@
-/* TennisDay Onboarding (Login + First-Time Nickname)
- * Preserves TennisDay warm clay canvas and court-blue accent, aligned with user-profile tokens.
- * Frosted glass surfaces use CSS backdrop-filter with solid fallback under prefers-reduced-transparency.
+/* TennisDay Login & First-Time Nickname Setup
+ * Minimalist centered brand hero with soft court-blue top atmosphere fading into pure white.
+ * Uses full-capsule buttons and inline privacy consent checkbox positioned in the middle viewport.
  */
 
 .login-theme {
-  --login-bg: #eed6ca;
-  --login-background: linear-gradient(45deg, #f5efe6 0%, #eed6ca 50%, #e2bda9 100%);
-  --login-surface: rgba(255, 255, 255, 0.74);
-  --login-surface-solid: #faf5ef;
-  --login-surface-edge: rgba(255, 255, 255, 0.84);
-  --login-surface-shadow: 0 18rpx 44rpx rgba(74, 48, 34, 0.06);
+  --login-bg: #ffffff;
+  --login-background: linear-gradient(180deg, #e7f0fc 0%, #f3f7fd 24%, #ffffff 48%, #ffffff 100%);
+  --login-atmosphere-glow: radial-gradient(ellipse 94% 40% at 50% 0%, rgba(40, 90, 166, 0.14) 0%, rgba(55, 120, 219, 0.05) 56%, rgba(255, 255, 255, 0) 100%);
+  --login-surface: #ffffff;
+  --login-surface-edge: #e5ecf6;
   --login-divider: rgba(17, 24, 39, 0.08);
-  --login-field-bg: #fffaf7;
-  --login-field-border: #8e9eb4;
+  --login-field-bg: #f8fafd;
+  --login-field-border: #7a8ca6;
   --login-ink: #111827;
   --login-ink-secondary: #374151;
-  --login-muted: #535965;
+  --login-brand-wordmark: #1f2937;
+  --login-muted: #4b5563;
   --login-placeholder: #6b7280;
   --login-accent: #285aa6;
   --login-accent-hover: #204c8f;
-  --login-on-accent: #fbfcff;
-  --login-accent-soft: rgba(40, 90, 166, 0.12);
-  --login-accent-ring: rgba(40, 90, 166, 0.16);
-  --login-accent-shadow: 0 16rpx 36rpx rgba(40, 90, 166, 0.24);
-  --login-secondary-bg: rgba(255, 255, 255, 0.56);
-  --login-secondary-border: rgba(17, 24, 39, 0.12);
-  --login-secondary-ink: #273244;
-  --login-error: #9c302c;
-  --login-error-ring: rgba(156, 48, 44, 0.14);
-  --login-court-line: rgba(40, 90, 166, 0.08);
-  --login-radius: 32rpx;
-  --login-control-radius: 24rpx;
+  --login-on-accent: #ffffff;
+  --login-accent-soft: rgba(40, 90, 166, 0.1);
+  --login-accent-ring: rgba(40, 90, 166, 0.18);
+  --login-accent-shadow: 0 14rpx 32rpx rgba(40, 90, 166, 0.22);
+  --login-icon-shadow: 0 16rpx 36rpx rgba(183, 79, 41, 0.22);
+  --login-secondary-bg: #ffffff;
+  --login-secondary-pressed: #f3f6fb;
+  --login-secondary-border: #cfd8e6;
+  --login-secondary-ink: #1f2937;
+  --login-checkbox-bg: #ffffff;
+  --login-checkbox-border: #7a8ca6;
+  --login-agreement-highlight-bg: rgba(40, 90, 166, 0.08);
+  --login-agreement-highlight-border: rgba(40, 90, 166, 0.34);
+  --login-error: #b42318;
+  --login-error-ring: rgba(180, 35, 24, 0.14);
+  --login-control-radius: 28rpx;
+  --login-capsule-radius: 999rpx;
   --navigation-back-color: var(--login-ink);
   background: var(--login-bg);
   color: var(--login-ink);
@@ -38,31 +43,36 @@
 
 @media (prefers-color-scheme: dark) {
   .login-theme {
-    --login-bg: #2a221f;
-    --login-background: linear-gradient(45deg, #231e1c 0%, #2a221f 50%, #382b25 100%);
-    --login-surface: rgba(48, 41, 37, 0.86);
-    --login-surface-solid: #302925;
-    --login-surface-edge: #4d3e37;
-    --login-surface-shadow: 0 20rpx 48rpx rgba(0, 0, 0, 0.28);
-    --login-divider: rgba(246, 235, 227, 0.12);
-    --login-field-bg: #24201e;
-    --login-field-border: #7d92ad;
-    --login-ink: #f6ebe3;
-    --login-ink-secondary: #dfd2ca;
-    --login-muted: #cebfba;
-    --login-placeholder: #a99b95;
-    --login-accent: #b4d0ff;
-    --login-accent-hover: #9bc0fb;
-    --login-on-accent: #162942;
-    --login-accent-soft: rgba(180, 208, 255, 0.14);
-    --login-accent-ring: rgba(180, 208, 255, 0.2);
-    --login-accent-shadow: 0 16rpx 36rpx rgba(0, 0, 0, 0.34);
-    --login-secondary-bg: rgba(255, 255, 255, 0.08);
-    --login-secondary-border: rgba(246, 235, 227, 0.18);
-    --login-secondary-ink: #eee2da;
+    --login-bg: #11161f;
+    --login-background: linear-gradient(180deg, #19283e 0%, #141e2e 24%, #11161f 48%, #11161f 100%);
+    --login-atmosphere-glow: radial-gradient(ellipse 94% 40% at 50% 0%, rgba(147, 185, 245, 0.16) 0%, rgba(147, 185, 245, 0.05) 56%, rgba(17, 22, 31, 0) 100%);
+    --login-surface: #18202d;
+    --login-surface-edge: #2c384b;
+    --login-divider: rgba(241, 245, 251, 0.12);
+    --login-field-bg: #18202d;
+    --login-field-border: #6f829d;
+    --login-ink: #f1f5fb;
+    --login-ink-secondary: #d5dfed;
+    --login-brand-wordmark: #e8eef8;
+    --login-muted: #b4c0d2;
+    --login-placeholder: #96a3b7;
+    --login-accent: #93b9f5;
+    --login-accent-hover: #7ca8f0;
+    --login-on-accent: #0e1e36;
+    --login-accent-soft: rgba(147, 185, 245, 0.14);
+    --login-accent-ring: rgba(147, 185, 245, 0.24);
+    --login-accent-shadow: 0 14rpx 32rpx rgba(0, 0, 0, 0.34);
+    --login-icon-shadow: 0 16rpx 36rpx rgba(0, 0, 0, 0.42);
+    --login-secondary-bg: #1a2230;
+    --login-secondary-pressed: #232d40;
+    --login-secondary-border: rgba(226, 234, 248, 0.24);
+    --login-secondary-ink: #e6edf7;
+    --login-checkbox-bg: #18202d;
+    --login-checkbox-border: #8b9cb5;
+    --login-agreement-highlight-bg: rgba(147, 185, 245, 0.14);
+    --login-agreement-highlight-border: rgba(147, 185, 245, 0.42);
     --login-error: #ffb4ab;
     --login-error-ring: rgba(255, 180, 171, 0.2);
-    --login-court-line: rgba(180, 208, 255, 0.08);
   }
 }
 
@@ -76,41 +86,15 @@
   background: var(--login-background);
 }
 
-/* Subtle architectural tennis-court lines (fixed decorative backdrop, zero pointer cost) */
-.court-atmosphere {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.court-arc {
-  position: absolute;
-  top: -110rpx;
-  right: -130rpx;
-  width: 480rpx;
-  height: 480rpx;
-  border-radius: 50%;
-  border: 2rpx solid var(--login-court-line);
-}
-
-.court-baseline {
-  position: absolute;
-  top: 44%;
-  left: -40rpx;
-  right: -40rpx;
-  height: 2rpx;
-  background: var(--login-court-line);
-}
-
-.court-sideline {
+.login-atmosphere {
   position: absolute;
   top: 0;
-  bottom: 0;
-  right: 88rpx;
-  width: 2rpx;
-  background: var(--login-court-line);
+  left: 0;
+  right: 0;
+  height: 46vh;
+  pointer-events: none;
+  z-index: 0;
+  background: var(--login-atmosphere-glow);
 }
 
 .login-scroll {
@@ -125,14 +109,14 @@
   width: 100%;
   max-width: 560px;
   margin: 0 auto;
-  padding: 24rpx 40rpx 40rpx;
+  padding: 0 56rpx calc(72rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
 }
 
 @keyframes onboardingEnter {
   from {
     opacity: 0;
-    transform: translateY(16rpx);
+    transform: translateY(14rpx);
   }
   to {
     opacity: 1;
@@ -140,161 +124,320 @@
   }
 }
 
-.stage-view {
-  animation: onboardingEnter 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+@keyframes agreementShake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-10rpx);
+  }
+  40% {
+    transform: translateX(10rpx);
+  }
+  60% {
+    transform: translateX(-6rpx);
+  }
+  80% {
+    transform: translateX(6rpx);
+  }
 }
 
-/* Stage 1: Login - balanced upper-center focal point with airy court breathing room */
+.stage-view {
+  animation: onboardingEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Stage 1: Minimalist centered brand hero + middle-zone capsule actions + clean lower whitespace */
 .stage-login {
-  padding-top: 220rpx;
-  padding-top: clamp(132rpx, 19vh, 300rpx);
+  padding-top: 120rpx;
+  padding-top: clamp(88rpx, 12vh, 180rpx);
 }
 
 .login-hero {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  text-align: center;
 }
 
-.brand-mark {
-  position: relative;
+.brand-icon {
+  display: block;
   flex: none;
-  width: 60rpx;
-  height: 60rpx;
-  border-radius: 18rpx;
-  background: var(--login-accent);
-  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.24), 0 10rpx 24rpx rgba(40, 90, 166, 0.2);
-}
-
-.brand-mark-line {
-  position: absolute;
-  top: 19rpx;
-  left: 14rpx;
-  right: 14rpx;
-  height: 5rpx;
-  border-radius: 3rpx;
-  background: var(--login-on-accent);
-}
-
-.brand-mark-stem {
-  position: absolute;
-  top: 21rpx;
-  left: 50%;
-  width: 5rpx;
-  height: 22rpx;
-  margin-left: -2.5rpx;
-  border-radius: 3rpx;
-  background: var(--login-on-accent);
-}
-
-.brand-mark--hero {
-  width: 104rpx;
-  height: 104rpx;
-  border-radius: 30rpx;
-  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.28), 0 18rpx 40rpx rgba(40, 90, 166, 0.24);
-}
-
-.brand-mark--hero .brand-mark-line {
-  top: 34rpx;
-  left: 24rpx;
-  right: 24rpx;
-  height: 8rpx;
-  border-radius: 4rpx;
-}
-
-.brand-mark--hero .brand-mark-stem {
-  top: 38rpx;
-  width: 8rpx;
-  height: 36rpx;
-  margin-left: -4rpx;
-  border-radius: 4rpx;
+  width: 128rpx;
+  height: 128rpx;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: var(--login-icon-shadow);
 }
 
 .brand-name {
-  color: var(--login-muted);
-  font-size: 23rpx;
+  color: var(--login-brand-wordmark);
+  font-size: 28rpx;
   font-weight: 700;
-  letter-spacing: 3rpx;
-  line-height: 1;
+  letter-spacing: 5rpx;
+  line-height: 1.2;
 }
 
 .brand-name--hero {
-  margin-top: 40rpx;
-  font-size: 25rpx;
-  letter-spacing: 4rpx;
+  margin-top: 32rpx;
+  font-size: 32rpx;
+  letter-spacing: 6rpx;
 }
 
-.hero-title {
-  display: block;
-  margin-top: 20rpx;
-  color: var(--login-ink);
-  font-size: 62rpx;
-  font-weight: 700;
-  line-height: 1.16;
-  letter-spacing: -0.8rpx;
+/* Middle golden-zone capsule buttons */
+.login-actions {
+  margin-top: 88rpx;
+  margin-top: clamp(72rpx, 9.5vh, 128rpx);
 }
 
-/* Stage 2: First-time nickname setup - calm, keyboard-safe upper-center composition */
-.stage-nickname {
-  padding-top: 12rpx;
+.login-actions--nickname {
+  margin-top: 48rpx;
 }
 
-.brand-header {
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-}
-
-.nickname-stage-body {
-  padding-top: 76rpx;
-  padding-top: clamp(44rpx, 7vh, 108rpx);
-}
-
-.identity-avatar {
-  width: 112rpx;
-  height: 112rpx;
-  border-radius: 50%;
-  background: var(--login-accent-soft);
-  border: 1rpx solid var(--login-surface-edge);
-  color: var(--login-accent);
+.login-actions .primary-button {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.identity-avatar.has-value {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: 96rpx;
+  margin: 0;
+  padding: 0 32rpx;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--login-capsule-radius);
   background: var(--login-accent);
-  border-color: transparent;
   color: var(--login-on-accent);
+  font-size: 31rpx;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: var(--login-accent-shadow);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.16s ease, background-color 0.16s ease;
 }
 
-.identity-avatar-text {
-  font-size: 46rpx;
-  font-weight: 700;
+.login-actions .primary-button::after,
+.login-actions .secondary-button::after {
+  border: 0;
+}
+
+.login-actions .primary-button-pressed,
+.login-actions .primary-button:active {
+  background: var(--login-accent-hover);
+  transform: scale(0.985) translateY(1px);
+}
+
+.login-actions .primary-button.is-disabled,
+.login-actions .primary-button[disabled] {
+  opacity: 0.72;
+  background: var(--login-accent);
+  color: var(--login-on-accent);
+  box-shadow: none;
+}
+
+.login-actions .secondary-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: 92rpx;
+  margin: 24rpx 0 0;
+  padding: 0 32rpx;
+  border: 2rpx solid var(--login-secondary-border);
+  border-radius: var(--login-capsule-radius);
+  background: var(--login-secondary-bg);
+  color: var(--login-secondary-ink);
+  font-size: 30rpx;
+  font-weight: 500;
   line-height: 1;
+  white-space: nowrap;
+  box-sizing: border-box;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.16s ease, background-color 0.16s ease;
+}
+
+.login-actions .secondary-button-pressed,
+.login-actions .secondary-button:active {
+  background: var(--login-secondary-pressed);
+  transform: scale(0.985) translateY(1px);
+}
+
+.login-actions .secondary-button[disabled] {
+  opacity: 0.5;
+  background: var(--login-secondary-bg);
+  color: var(--login-secondary-ink);
+}
+
+/* Inline privacy agreement row right beneath buttons */
+.agreement-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  margin-top: 30rpx;
+  padding: 10rpx 14rpx;
+  border: 2rpx solid transparent;
+  border-radius: 20rpx;
+  box-sizing: border-box;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.agreement-row.is-highlighted {
+  background: var(--login-agreement-highlight-bg);
+  border-color: var(--login-agreement-highlight-border);
+}
+
+.agreement-row.is-shaking {
+  animation: agreementShake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.agreement-check-hit {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52rpx;
+  height: 52rpx;
+  margin: -8rpx 6rpx -8rpx -10rpx;
+}
+
+.agreement-checkbox {
+  position: relative;
+  width: 32rpx;
+  height: 32rpx;
+  border: 2rpx solid var(--login-checkbox-border);
+  border-radius: 8rpx;
+  background: var(--login-checkbox-bg);
+  box-sizing: border-box;
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.agreement-row.is-highlighted .agreement-checkbox:not(.is-checked) {
+  border-color: var(--login-accent);
+  box-shadow: 0 0 0 4rpx var(--login-accent-ring);
+}
+
+.agreement-checkbox.is-checked {
+  border-color: var(--login-accent);
+  background: var(--login-accent);
+}
+
+.agreement-checkmark {
+  position: absolute;
+  top: 4rpx;
+  left: 9rpx;
+  width: 9rpx;
+  height: 16rpx;
+  border-right: 4rpx solid var(--login-on-accent);
+  border-bottom: 4rpx solid var(--login-on-accent);
+  transform: rotate(45deg);
+  box-sizing: border-box;
+}
+
+.agreement-copy {
+  flex: 0 1 auto;
+  min-width: 0;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.agreement-text {
+  color: var(--login-muted);
+  font-size: 24rpx;
+  font-weight: 400;
+}
+
+.agreement-link {
+  color: var(--login-accent);
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.agreement-link:active {
+  opacity: 0.7;
+}
+
+/* Stage 2: First-time nickname setup, harmonized with minimalist login surface */
+.stage-nickname {
+  padding-top: 72rpx;
+  padding-top: clamp(48rpx, 7.5vh, 112rpx);
+}
+
+.nickname-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
 
 .nickname-heading {
   display: block;
   margin-top: 28rpx;
   color: var(--login-ink);
-  font-size: 52rpx;
+  font-size: 46rpx;
   font-weight: 700;
-  line-height: 1.18;
-  letter-spacing: -0.6rpx;
+  line-height: 1.2;
+  letter-spacing: -0.4rpx;
 }
 
-.nickname-surface {
-  margin-top: 40rpx;
-  padding: 28rpx;
-  border: 1rpx solid var(--login-surface-edge);
-  border-radius: var(--login-radius);
-  background: var(--login-surface);
-  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.52), var(--login-surface-shadow);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+.nickname-form {
+  margin-top: 56rpx;
+}
+
+.stage-privacy-card {
+  margin-bottom: 28rpx;
+  padding: 24rpx;
+  border: 2rpx solid var(--login-agreement-highlight-border);
+  border-radius: var(--login-control-radius);
+  background: var(--login-agreement-highlight-bg);
   box-sizing: border-box;
+}
+
+.stage-privacy-copy {
+  color: var(--login-ink-secondary);
+  font-size: 24rpx;
+  line-height: 1.55;
+}
+
+.stage-privacy-actions {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 20rpx;
+}
+
+.stage-privacy-actions .stage-privacy-agree,
+.stage-privacy-actions .stage-privacy-dismiss {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  height: 76rpx;
+  margin: 0;
+  padding: 0 20rpx;
+  border-radius: var(--login-capsule-radius);
+  font-size: 26rpx;
+  font-weight: 600;
+  line-height: 1;
+  box-sizing: border-box;
+}
+
+.stage-privacy-actions .stage-privacy-agree::after,
+.stage-privacy-actions .stage-privacy-dismiss::after {
+  border: 0;
+}
+
+.stage-privacy-actions .stage-privacy-agree {
+  background: var(--login-accent);
+  color: var(--login-on-accent);
+}
+
+.stage-privacy-actions .stage-privacy-dismiss {
+  border: 2rpx solid var(--login-secondary-border);
+  background: var(--login-secondary-bg);
+  color: var(--login-secondary-ink);
 }
 
 .field-label-row {
@@ -303,11 +446,12 @@
   justify-content: space-between;
   gap: 16rpx;
   margin-bottom: 14rpx;
+  padding: 0 6rpx;
 }
 
 .field-label {
   color: var(--login-ink);
-  font-size: 25rpx;
+  font-size: 26rpx;
   font-weight: 600;
   line-height: 1.3;
 }
@@ -324,7 +468,7 @@
   display: flex;
   align-items: center;
   min-height: 96rpx;
-  padding: 0 12rpx 0 26rpx;
+  padding: 0 12rpx 0 28rpx;
   border: 2rpx solid var(--login-field-border);
   border-radius: var(--login-control-radius);
   background: var(--login-field-bg);
@@ -398,144 +542,24 @@
 .field-error {
   display: block;
   margin-top: 14rpx;
+  padding: 0 6rpx;
   color: var(--login-error);
   font-size: 24rpx;
   font-weight: 600;
   line-height: 1.45;
 }
 
-/* Anchored bottom CTA dock */
-.login-footer {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  padding: 16rpx 40rpx calc(36rpx + env(safe-area-inset-bottom));
-  box-sizing: border-box;
-}
-
-.login-footer-inner {
-  width: 100%;
-  max-width: 560px;
-  margin: 0 auto;
-}
-
-.login-footer .primary-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  max-width: none;
-  height: 96rpx;
-  margin: 0;
-  padding: 0 28rpx;
-  box-sizing: border-box;
-  border-radius: var(--login-control-radius);
-  background: var(--login-accent);
-  color: var(--login-on-accent);
-  font-size: 31rpx;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  box-shadow: var(--login-accent-shadow);
-  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.16s ease, background-color 0.16s ease;
-}
-
-.login-footer .primary-button::after,
-.login-footer .secondary-button::after {
-  border: 0;
-}
-
-.login-footer .primary-button-pressed,
-.login-footer .primary-button:active {
-  background: var(--login-accent-hover);
-  transform: scale(0.985) translateY(1px);
-}
-
-.login-footer .primary-button.is-disabled,
-.login-footer .primary-button[disabled] {
-  opacity: 0.7;
-  background: var(--login-accent);
-  color: var(--login-on-accent);
-  box-shadow: none;
-}
-
-.login-footer .secondary-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  max-width: none;
-  height: 84rpx;
-  margin: 18rpx 0 0;
-  padding: 0 24rpx;
-  border: 1rpx solid var(--login-secondary-border);
-  border-radius: var(--login-control-radius);
-  background: var(--login-secondary-bg);
-  color: var(--login-secondary-ink);
-  font-size: 27rpx;
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
-  box-sizing: border-box;
-  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.16s ease;
-}
-
-.login-footer .secondary-button-pressed,
-.login-footer .secondary-button:active {
-  opacity: 0.76;
-  transform: scale(0.985) translateY(1px);
-}
-
-.login-footer .secondary-button[disabled] {
-  opacity: 0.5;
-  background: var(--login-secondary-bg);
-  color: var(--login-secondary-ink);
-}
-
-.policy-footnote {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4rpx;
-  margin-top: 22rpx;
-}
-
-.policy-footnote-text {
-  color: var(--login-muted);
-  font-size: 22rpx;
-  font-weight: 400;
-  line-height: 1.4;
-}
-
-.policy-footnote-link {
-  color: var(--login-accent);
-  font-size: 22rpx;
-  font-weight: 600;
-  line-height: 1.4;
-  padding: 4rpx 2rpx;
-}
-
-.policy-footnote-link:active {
-  opacity: 0.7;
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .nickname-surface {
-    background: var(--login-surface-solid);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .stage-view {
+  .stage-view,
+  .agreement-row.is-shaking {
     animation: none;
   }
 
-  .identity-avatar,
   .nickname-field,
-  .login-footer .primary-button,
-  .login-footer .secondary-button {
+  .agreement-row,
+  .agreement-checkbox,
+  .login-actions .primary-button,
+  .login-actions .secondary-button {
     transition: none;
   }
 }

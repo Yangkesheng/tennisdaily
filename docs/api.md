@@ -96,11 +96,10 @@ Authorization: Bearer <token>
 前端使用场景：
 
 - 球拍列表页展示我的球拍。
-- 我的页面统计未退役球拍数量和球拍总消费。
 
 ### 18.4 获取球拍统计
 
-统计当前登录用户的球拍数量和球拍相关消费。我的页面使用该接口展示球拍数量、球拍总消费和穿线总消费。
+统计当前登录用户的球拍数量和球拍相关消费。「我的」页使用该接口展示球拍数量和含穿线费的球拍小计。
 
 ```http
 GET /api/rackets/stats
@@ -255,7 +254,7 @@ Content-Type: application/json
 
 ### 18.7 获取球拍详情
 
-球拍详情页使用。我的页面当前也会调用该接口汇总穿线总消费。
+球拍详情页使用。
 
 ```http
 GET /api/rackets/:id
@@ -301,7 +300,6 @@ Authorization: Bearer <token>
 
 - 点击球拍列表条目进入详情页。
 - 详情页在每条穿线记录的型号右侧显示 `stringingRecords[].usageMinutes`，精确到分钟。没有上场记录时显示「累计 0 分钟」。主力拍和在用球拍的首条记录标为「当前」。
-- 我的页面统计穿线总消费：累加所有 `stringingRecords[].cost`。
 
 ### 18.8 编辑球拍
 
@@ -503,13 +501,12 @@ Authorization: Bearer <token>
 
 | 前端展示 | 接口字段 |
 |---|---|
-| 球拍 | `racketCount` |
-| 球拍总消费 | `racketCostText` |
-| 穿线总消费 | `stringingCostText` |
+| 球拍数量 | `racketCount` |
+| 球拍小计（含穿线） | `totalCostText` |
 
 说明：
 
-- 统计口径以后端 `/api/rackets/stats` 为准。
+- 球拍小计已包含购入价和穿线费。装备总投入为 `/api/rackets/stats` 的 `totalCost` 加上 `/api/shoes/stats` 的 `totalCost`，无需再加穿线费。
 - 前端不再通过 `GET /api/rackets` 和 `GET /api/rackets/:id` 组合计算我的页面消费统计。
 
 ---

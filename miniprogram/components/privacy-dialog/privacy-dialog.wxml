@@ -12,7 +12,13 @@
     </scroll-view>
     <view class="privacy-actions">
       <button class="privacy-button secondary" bindtap="reject">暂不使用</button>
-      <button class="privacy-button primary" bindtap="accept">同意并继续</button>
+      <button
+        id="privacy-agree-btn"
+        class="privacy-button primary"
+        open-type="agreePrivacyAuthorization"
+        bindagreeprivacyauthorization="onAgreePrivacyAuthorization"
+        bindtap="onTapAccept"
+      >同意并继续</button>
     </view>
   </view>
 </view>
